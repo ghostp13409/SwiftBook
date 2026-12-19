@@ -40,12 +40,13 @@ void main() {
     engine = FakeEngine([s(100), s(200)]);
     settings = Settings()..rewindOnResume = Duration.zero;
     now = DateTime(2026, 12, 19, 20);
-    c = PlaybackController(store: store, engine: engine, settings: () => settings, clock: () => now);
     id = addBook(store);
   });
   tearDown(() => store.close());
 
   void run(void Function(FakeAsync a) body) => fakeAsync((a) {
+        // Built inside the fake clock so timers started from its listeners are fake too.
+        c = PlaybackController(store: store, engine: engine, settings: () => settings, clock: () => now);
         body(a);
         a.flushMicrotasks();
       });
@@ -256,5 +257,24 @@ void main() {
         a.flushMicrotasks();
         expect(engine.speed, 2.0);
         expect(c.speed, 2.0);
+      }));
+
+  test('a pause from outside (headphones unplugged, a call) saves with history', () => run((a) {
+        c.open(id);
+        a.flushMicrotasks();
+        c.play();
+        play(a, s(8));
+        engine.pause(); // not through the controller
+        a.flushMicrotasks();
+        expect(store.progress(id)!.position, s(8));
+        expect(store.history(id).single.reason, SaveReason.pause);
+      }));
+
+  test('a resume from outside (after a call) restarts the 5-second saves', () => run((a) {
+        c.open(id);
+        a.flushMicrotasks();
+        engine.play(); // not through the controller
+        play(a, s(6));
+        expect(store.progress(id)!.position, s(5));
       }));
 }

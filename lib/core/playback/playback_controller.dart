@@ -78,8 +78,8 @@ class PlaybackController extends ChangeNotifier {
         return;
       }
       _save(SaveReason.close);
-      await engine.pause();
       _stopSaveTimer();
+      await engine.pause();
       cancelSleep();
     }
     final b = store.book(bookId);
@@ -116,15 +116,15 @@ class PlaybackController extends ChangeNotifier {
     }
     _pausedAt = null;
     await engine.setVolume(1.0);
-    await engine.play();
     _startSaveTimer();
+    await engine.play();
     notifyListeners();
   }
 
   Future<void> pause({SaveReason reason = SaveReason.pause}) async {
     if (_book == null) return;
+    _stopSaveTimer(); // before the engine reports the pause, so it is not taken as an outside pause
     await engine.pause();
-    _stopSaveTimer();
     _pausedAt = _clock();
     _save(reason);
     notifyListeners();
@@ -249,7 +249,14 @@ class PlaybackController extends ChangeNotifier {
         _save(SaveReason.pause);
         cancelSleep();
       case EngineEventKind.playingChanged:
-        if (!engine.playing) _stopSaveTimer();
+        if (!engine.playing && _saveTimer != null) {
+          // Paused from outside: headphones unplugged, a call, another app.
+          _stopSaveTimer();
+          _pausedAt = _clock();
+          _save(SaveReason.pause);
+        } else if (engine.playing && _saveTimer == null && _book != null) {
+          _startSaveTimer(); // resumed from outside, e.g. after a call
+        }
       case EngineEventKind.error:
         _save(SaveReason.pause);
     }
