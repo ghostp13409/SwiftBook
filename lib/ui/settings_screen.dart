@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_model.dart';
@@ -11,6 +12,31 @@ import 'theme.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  /// Sections, as (chip label, heading); the chips jump to the headings.
+  static const _sections = [
+    ('Look', 'Look'),
+    ('Playback', 'Playback'),
+    ('Sleep', 'Sleep timer'),
+    ('Library', 'Library'),
+    ('Backup', 'Backup'),
+    ('About', 'About'),
+  ];
+  static final _keys = {for (final (_, h) in _sections) h: GlobalKey()};
+
+  static void _jump(BuildContext context, String heading) {
+    final target = _keys[heading]?.currentContext;
+    if (target == null) return;
+    final ro = target.findRenderObject();
+    if (ro == null) return;
+    final position = Scrollable.of(target).position;
+    final reveal = RenderAbstractViewport.of(ro).getOffsetToReveal(ro, 0).offset;
+    final to = (reveal - PageHeader.pinnedExtent(context, withBottom: true) + 4).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    position.animateTo(to, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = AppScope.of(context);
@@ -21,224 +47,248 @@ class SettingsScreen extends StatelessWidget {
         final t = SbTokens.of(context);
         void set(void Function(Settings s) f) => m.updateSettings(f);
 
+        final lastBackup = m.backups.list().firstOrNull?.lastModifiedSync();
         return CustomScrollView(
           slivers: [
-            SliverAppBar.medium(
-              title: const Text('Settings'),
-              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-            ),
-            SliverList.list(
-              children: [
-                const _Heading('Look'),
-                _Group(
+            PageHeader(
+              title: 'Settings',
+              subtitle: lastBackup == null ? 'Not backed up yet' : 'Backed up ${relativeDay(lastBackup)}',
+              bottom: SizedBox(
+                height: PageHeader.bottomHeight,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
                   children: [
-                    _Row(
-                      title: 'Style',
-                      trailing: SegmentedButton<AppStyle>(
-                        showSelectedIcon: false,
-                        segments: const [
-                          ButtonSegment(value: AppStyle.swiftbook, label: Text('SwiftBook')),
-                          ButtonSegment(value: AppStyle.materialYou, label: Text('Material You')),
-                        ],
-                        selected: {s.style},
-                        onSelectionChanged: (v) => set((x) => x.style = v.first),
+                    for (final (label, heading) in _sections)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ActionChip(
+                          label: Text(label),
+                          onPressed: () => _jump(context, heading),
+                          backgroundColor: t.surface2,
+                          side: BorderSide.none,
+                          shape: const StadiumBorder(),
+                          labelStyle: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
                       ),
-                    ),
-                    _Row(
-                      title: 'Theme',
-                      trailing: SegmentedButton<ThemeChoice>(
-                        showSelectedIcon: false,
-                        segments: const [
-                          ButtonSegment(value: ThemeChoice.light, label: Text('Light')),
-                          ButtonSegment(value: ThemeChoice.dark, label: Text('Dark')),
-                          ButtonSegment(value: ThemeChoice.system, label: Text('System')),
-                        ],
-                        selected: {s.themeMode},
-                        onSelectionChanged: (v) => set((x) => x.themeMode = v.first),
-                      ),
-                    ),
-                    if (s.style == AppStyle.materialYou)
-                      _Switch(
-                        title: 'Use wallpaper colours',
-                        subtitle: 'Android 12 and newer',
-                        value: s.wallpaperColors,
-                        onChanged: (v) => set((x) => x.wallpaperColors = v),
-                      ),
-                    if (s.style == AppStyle.swiftbook || !s.wallpaperColors)
+                  ],
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              // One Column, not a lazy list: the section chips need every heading built.
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Heading('Look', key: _keys['Look']),
+                  _Group(
+                    children: [
                       _Row(
-                        title: 'Accent colour',
-                        trailing: Wrap(
-                          spacing: 8,
-                          children: [
-                            for (final c in accentChoices)
-                              GestureDetector(
-                                onTap: () => set((x) => x.accent = c),
-                                child: Container(
-                                  width: 26,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: Color(c),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: s.accent == c
-                                          ? Theme.of(context).colorScheme.onSurface
-                                          : Colors.transparent,
-                                      width: 2,
+                        title: 'Style',
+                        trailing: SegmentedButton<AppStyle>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(value: AppStyle.swiftbook, label: Text('SwiftBook')),
+                            ButtonSegment(value: AppStyle.materialYou, label: Text('Material You')),
+                          ],
+                          selected: {s.style},
+                          onSelectionChanged: (v) => set((x) => x.style = v.first),
+                        ),
+                      ),
+                      _Row(
+                        title: 'Theme',
+                        trailing: SegmentedButton<ThemeChoice>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(value: ThemeChoice.light, label: Text('Light')),
+                            ButtonSegment(value: ThemeChoice.dark, label: Text('Dark')),
+                            ButtonSegment(value: ThemeChoice.system, label: Text('System')),
+                          ],
+                          selected: {s.themeMode},
+                          onSelectionChanged: (v) => set((x) => x.themeMode = v.first),
+                        ),
+                      ),
+                      if (s.style == AppStyle.materialYou)
+                        _Switch(
+                          title: 'Use wallpaper colours',
+                          subtitle: 'Android 12 and newer',
+                          value: s.wallpaperColors,
+                          onChanged: (v) => set((x) => x.wallpaperColors = v),
+                        ),
+                      if (s.style == AppStyle.swiftbook || !s.wallpaperColors)
+                        _Row(
+                          title: 'Accent colour',
+                          trailing: Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final c in accentChoices)
+                                GestureDetector(
+                                  onTap: () => set((x) => x.accent = c),
+                                  child: Container(
+                                    width: 26,
+                                    height: 26,
+                                    decoration: BoxDecoration(
+                                      color: Color(c),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: s.accent == c
+                                            ? Theme.of(context).colorScheme.onSurface
+                                            : Colors.transparent,
+                                        width: 2,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
+                      _Switch(
+                        title: 'True black in dark mode',
+                        value: s.trueBlack,
+                        onChanged: (v) => set((x) => x.trueBlack = v),
                       ),
-                    _Switch(
-                      title: 'True black in dark mode',
-                      value: s.trueBlack,
-                      onChanged: (v) => set((x) => x.trueBlack = v),
-                    ),
-                  ],
-                ),
-                const _Heading('Playback'),
-                _Group(
-                  children: [
-                    _Pick(
-                      title: 'Skip back',
-                      value: s.skipBack.inSeconds,
-                      choices: Settings.skipChoices,
-                      label: _secs,
-                      onPick: (v) => set((x) => x.skipBack = Duration(seconds: v)),
-                    ),
-                    _Pick(
-                      title: 'Skip forward',
-                      value: s.skipForward.inSeconds,
-                      choices: Settings.skipChoices,
-                      label: _secs,
-                      onPick: (v) => set((x) => x.skipForward = Duration(seconds: v)),
-                    ),
-                    _Pick(
-                      title: 'Rewind after a pause',
-                      subtitle: 'Go back a little when you resume after 10 seconds or more',
-                      value: s.rewindOnResume.inSeconds,
-                      choices: const [0, 2, 5, 10, 15, 30],
-                      label: (v) => v == 0 ? 'Off' : _secs(v),
-                      onPick: (v) => set((x) => x.rewindOnResume = Duration(seconds: v)),
-                    ),
-                    _Pick(
-                      title: 'Default speed',
-                      value: (s.speed * 100).round(),
-                      choices: const [80, 90, 100, 110, 120, 125, 130, 140, 150, 175, 200, 250, 300],
-                      label: (v) => '${(v / 100).toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '')}x',
-                      onPick: (v) {
-                        set((x) => x.speed = v / 100);
-                        m.controller.setSpeed(v / 100);
-                      },
-                    ),
-                  ],
-                ),
-                const _Heading('Sleep timer'),
-                _Group(
-                  children: [
-                    _Pick(
-                      title: 'Default length',
-                      value: s.sleepDefault.inMinutes,
-                      choices: const [5, 10, 15, 20, 30, 45, 60, 90, 120],
-                      label: (v) => '$v min',
-                      onPick: (v) => set((x) => x.sleepDefault = Duration(minutes: v)),
-                    ),
-                    _Switch(
-                      title: 'Fade out at the end',
-                      subtitle: 'Lowers the volume over the last 10 seconds',
-                      value: s.sleepFadeOut,
-                      onChanged: (v) => set((x) => x.sleepFadeOut = v),
-                    ),
-                    _Switch(
-                      title: 'Shake to add 5 minutes',
-                      subtitle: 'While the timer runs',
-                      value: s.sleepShakeToExtend,
-                      onChanged: (v) => set((x) => x.sleepShakeToExtend = v),
-                    ),
-                  ],
-                ),
-                const _Heading('Library'),
-                _Group(
-                  children: [
-                    for (final root in s.roots)
-                      ListTile(
-                        leading: Icon(Icons.folder_rounded, color: t.accent),
-                        title: Text(root.split('/').last, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(root, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        trailing: IconButton(
-                          tooltip: 'Remove folder',
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => _confirmRemove(context, root),
+                    ],
+                  ),
+                  _Heading('Playback', key: _keys['Playback']),
+                  _Group(
+                    children: [
+                      _Pick(
+                        title: 'Skip back',
+                        value: s.skipBack.inSeconds,
+                        choices: Settings.skipChoices,
+                        label: _secs,
+                        onPick: (v) => set((x) => x.skipBack = Duration(seconds: v)),
+                      ),
+                      _Pick(
+                        title: 'Skip forward',
+                        value: s.skipForward.inSeconds,
+                        choices: Settings.skipChoices,
+                        label: _secs,
+                        onPick: (v) => set((x) => x.skipForward = Duration(seconds: v)),
+                      ),
+                      _Pick(
+                        title: 'Rewind after a pause',
+                        subtitle: 'Go back a little when you resume after 10 seconds or more',
+                        value: s.rewindOnResume.inSeconds,
+                        choices: const [0, 2, 5, 10, 15, 30],
+                        label: (v) => v == 0 ? 'Off' : _secs(v),
+                        onPick: (v) => set((x) => x.rewindOnResume = Duration(seconds: v)),
+                      ),
+                      _Pick(
+                        title: 'Default speed',
+                        value: (s.speed * 100).round(),
+                        choices: const [80, 90, 100, 110, 120, 125, 130, 140, 150, 175, 200, 250, 300],
+                        label: (v) => '${(v / 100).toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '')}x',
+                        onPick: (v) {
+                          set((x) => x.speed = v / 100);
+                          m.controller.setSpeed(v / 100);
+                        },
+                      ),
+                    ],
+                  ),
+                  _Heading('Sleep timer', key: _keys['Sleep timer']),
+                  _Group(
+                    children: [
+                      _Pick(
+                        title: 'Default length',
+                        value: s.sleepDefault.inMinutes,
+                        choices: const [5, 10, 15, 20, 30, 45, 60, 90, 120],
+                        label: (v) => '$v min',
+                        onPick: (v) => set((x) => x.sleepDefault = Duration(minutes: v)),
+                      ),
+                      _Switch(
+                        title: 'Fade out at the end',
+                        subtitle: 'Lowers the volume over the last 10 seconds',
+                        value: s.sleepFadeOut,
+                        onChanged: (v) => set((x) => x.sleepFadeOut = v),
+                      ),
+                      _Switch(
+                        title: 'Shake to add 5 minutes',
+                        subtitle: 'While the timer runs',
+                        value: s.sleepShakeToExtend,
+                        onChanged: (v) => set((x) => x.sleepShakeToExtend = v),
+                      ),
+                    ],
+                  ),
+                  _Heading('Library', key: _keys['Library']),
+                  _Group(
+                    children: [
+                      for (final root in s.roots)
+                        ListTile(
+                          leading: Icon(Icons.folder_rounded, color: t.accent),
+                          title: Text(root.split('/').last, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(root, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          trailing: IconButton(
+                            tooltip: 'Remove folder',
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () => _confirmRemove(context, root),
+                          ),
                         ),
-                      ),
-                    ListTile(
-                      leading: const Icon(Icons.create_new_folder_outlined),
-                      title: const Text('Add a folder'),
-                      onTap: () => addFolderFlow(context, m),
-                    ),
-                    ListTile(
-                      leading: m.scanning
-                          ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
-                          : const Icon(Icons.refresh_rounded),
-                      title: Text(m.scanning ? 'Scanning…' : 'Scan again now'),
-                      subtitle: const Text('Your places in books are never reset by a scan'),
-                      onTap: m.scanning ? null : m.rescan,
-                    ),
-                    _Switch(
-                      title: 'Scan when the app starts',
-                      value: s.rescanOnStart,
-                      onChanged: (v) => set((x) => x.rescanOnStart = v),
-                    ),
-                    if (m.hiddenBooks.isNotEmpty)
                       ListTile(
-                        leading: const Icon(Icons.visibility_off_outlined),
-                        title: const Text('Hidden books'),
-                        trailing: _Value('${m.hiddenBooks.length}'),
-                        onTap: () => _showHidden(context),
+                        leading: const Icon(Icons.create_new_folder_outlined),
+                        title: const Text('Add a folder'),
+                        onTap: () => addFolderFlow(context, m),
                       ),
-                  ],
-                ),
-                const _Heading('Backup'),
-                _Group(
-                  children: [
-                    _Switch(
-                      title: 'Back up every day',
-                      subtitle:
-                          'Your places, history, bookmarks and settings, to Internal storage › SwiftBook › Backups. '
-                          'It stays there if the app is removed.',
-                      value: s.autoBackup,
-                      onChanged: (v) => set((x) => x.autoBackup = v),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.save_outlined),
-                      title: const Text('Back up now'),
-                      subtitle: Text(_lastBackup(m)),
-                      onTap: () => _backupNow(context),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.settings_backup_restore_rounded),
-                      title: const Text('Restore from a backup'),
-                      subtitle: const Text('Adds to what is here; newer places on this phone are kept'),
-                      onTap: () => _showRestore(context),
-                    ),
-                  ],
-                ),
-                const _Heading('About'),
-                _Group(
-                  children: [
-                    ListTile(
-                      title: const Text('SwiftBook'),
-                      subtitle: const Text('Free and open source (GPL-3.0)\ngithub.com/ghostp13409/SwiftBook'),
-                      isThreeLine: true,
-                      leading: Icon(Icons.headphones_rounded, color: t.accent),
-                    ),
-                  ],
-                ),
-              ],
+                      ListTile(
+                        leading: m.scanning
+                            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
+                            : const Icon(Icons.refresh_rounded),
+                        title: Text(m.scanning ? 'Scanning…' : 'Scan again now'),
+                        subtitle: const Text('Your places in books are never reset by a scan'),
+                        onTap: m.scanning ? null : m.rescan,
+                      ),
+                      _Switch(
+                        title: 'Scan when the app starts',
+                        value: s.rescanOnStart,
+                        onChanged: (v) => set((x) => x.rescanOnStart = v),
+                      ),
+                      if (m.hiddenBooks.isNotEmpty)
+                        ListTile(
+                          leading: const Icon(Icons.visibility_off_outlined),
+                          title: const Text('Hidden books'),
+                          trailing: _Value('${m.hiddenBooks.length}'),
+                          onTap: () => _showHidden(context),
+                        ),
+                    ],
+                  ),
+                  _Heading('Backup', key: _keys['Backup']),
+                  _Group(
+                    children: [
+                      _Switch(
+                        title: 'Back up every day',
+                        subtitle:
+                            'Your places, history, bookmarks and settings, to Internal storage › SwiftBook › Backups. '
+                            'It stays there if the app is removed.',
+                        value: s.autoBackup,
+                        onChanged: (v) => set((x) => x.autoBackup = v),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.save_outlined),
+                        title: const Text('Back up now'),
+                        subtitle: Text(_lastBackup(m)),
+                        onTap: () => _backupNow(context),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.settings_backup_restore_rounded),
+                        title: const Text('Restore from a backup'),
+                        subtitle: const Text('Adds to what is here; newer places on this phone are kept'),
+                        onTap: () => _showRestore(context),
+                      ),
+                    ],
+                  ),
+                  _Heading('About', key: _keys['About']),
+                  _Group(
+                    children: [
+                      ListTile(
+                        title: const Text('SwiftBook'),
+                        subtitle: const Text('Free and open source (GPL-3.0)\ngithub.com/ghostp13409/SwiftBook'),
+                        isThreeLine: true,
+                        leading: Image.asset('assets/icon.png', width: 40, height: 40),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             // Room for the floating tab bar.
             SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 16)),
@@ -403,7 +453,7 @@ class _Value extends StatelessWidget {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading(this.text);
+  const _Heading(this.text, {super.key});
   final String text;
 
   @override

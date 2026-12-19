@@ -49,7 +49,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         return RefreshIndicator(
           onRefresh: m.rescan,
           color: t.accent,
-          edgeOffset: MediaQuery.paddingOf(context).top + 64,
+          edgeOffset: PageHeader.pinnedExtent(context),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -60,19 +60,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ThinBar(value: m.scanTotal == 0 ? 0 : m.scanDone / m.scanTotal),
-                        const SizedBox(height: 6),
-                        Text(
-                          m.scanTotal == 0
-                              ? 'Looking for audiobooks…'
-                              : 'Reading ${m.scanDone} of ${m.scanTotal} files',
-                          style: TextStyle(fontSize: 12, color: t.muted),
-                        ),
-                      ],
-                    ),
+                    child: ThinBar(value: m.scanTotal == 0 ? 0 : m.scanDone / m.scanTotal),
                   ),
                 ),
               if (m.restoreOffer case final offer?) SliverToBoxAdapter(child: _RestoreOffer(file: offer)),
@@ -144,17 +132,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Widget _appBar(BuildContext context, AppModel m) {
-    final bg = Theme.of(context).scaffoldBackgroundColor;
-    return SliverAppBar.medium(
-      title: const Text('Library'),
-      backgroundColor: bg,
-      surfaceTintColor: Colors.transparent,
-      scrolledUnderElevation: 0,
+    final books = m.allBooks;
+    final listening = m.count(LibraryFilter.listening);
+    final total = books.fold(Duration.zero, (sum, b) => sum + b.duration);
+    final subtitle = m.scanning
+        ? (m.scanTotal == 0 ? 'Looking for audiobooks…' : 'Reading ${m.scanDone} of ${m.scanTotal} files…')
+        : [
+            '${books.length} book${books.length == 1 ? '' : 's'}',
+            if (listening > 0) '$listening in progress',
+            if (total > Duration.zero) words(total),
+          ].join(' · ');
+    return PageHeader(
+      title: 'Library',
+      subtitle: subtitle,
       actions: [
-        IconButton(
+        HeaderButton(
+          icon: _searching ? Icons.close_rounded : Icons.search_rounded,
           tooltip: _searching ? 'Close search' : 'Search',
-          icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
-          onPressed: () => setState(() {
+          active: _searching,
+          onTap: () => setState(() {
             _searching = !_searching;
             if (!_searching) {
               _search.clear();
@@ -164,7 +160,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
         PopupMenuButton<Object>(
           tooltip: 'Sort and view',
-          icon: const Icon(Icons.sort_rounded),
+          position: PopupMenuPosition.under,
           onSelected: (v) {
             if (v is LibrarySort) m.setSort(v);
             if (v is LibraryLayout) m.updateSettings((s) => s.layout = v);
@@ -189,8 +185,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
               child: const Text('List'),
             ),
           ],
+          child: const HeaderButton(icon: Icons.tune_rounded, tooltip: 'Sort and view'),
         ),
-        const SizedBox(width: 4),
       ],
     );
   }
@@ -646,7 +642,7 @@ class _EmptyLibrary extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.headphones_rounded, size: 64, color: t.accent),
+            Image.asset('assets/icon.png', width: 96, height: 96),
             const SizedBox(height: 20),
             Text(
               'Welcome to SwiftBook',

@@ -146,7 +146,7 @@ internal object WidgetRender {
         } else {
             paint.color = accent
             canvas.drawRoundRect(rect, r, r, paint)
-            ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground)?.let {
+            ContextCompat.getDrawable(context, R.drawable.ic_launcher_monochrome)?.let {
                 it.setBounds(0, 0, COVER_PX, COVER_PX)
                 it.draw(canvas)
             }

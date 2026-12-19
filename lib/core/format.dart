@@ -16,3 +16,17 @@ String words(Duration d) {
 }
 
 String _two(int n) => n.toString().padLeft(2, '0');
+
+/// "today at 13:39", "yesterday at 08:02" or "17 Dec".
+String relativeDay(DateTime at, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  String two(int v) => v.toString().padLeft(2, '0');
+  final day = DateTime(at.year, at.month, at.day);
+  final today = DateTime(n.year, n.month, n.day);
+  final diff = (today.difference(day).inHours / 24).round(); // 23 or 25 h across a clock change
+  final time = '${two(at.hour)}:${two(at.minute)}';
+  if (diff == 0) return 'today at $time';
+  if (diff == 1) return 'yesterday at $time';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${at.day} ${months[at.month - 1]}${at.year == n.year ? '' : ' ${at.year}'}';
+}

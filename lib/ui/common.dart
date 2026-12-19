@@ -355,3 +355,99 @@ class ChoiceGrid extends StatelessWidget {
     );
   }
 }
+
+/// The pinned header at the top of Library and Settings: a bold title with a
+/// live summary under it, round action buttons, and an optional row below.
+class PageHeader extends StatelessWidget {
+  const PageHeader({super.key, required this.title, this.subtitle, this.actions = const [], this.bottom});
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+  final Widget? bottom;
+
+  static const toolbarHeight = 76.0;
+  static const bottomHeight = 52.0;
+
+  /// Height the header covers at the top of the screen, status bar included.
+  static double pinnedExtent(BuildContext context, {bool withBottom = false}) =>
+      MediaQuery.paddingOf(context).top + toolbarHeight + (withBottom ? bottomHeight : 0);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SbTokens.of(context);
+    final theme = Theme.of(context);
+    return SliverAppBar(
+      pinned: true,
+      toolbarHeight: toolbarHeight,
+      titleSpacing: 20,
+      automaticallyImplyLeading: false,
+      backgroundColor: theme.scaffoldBackgroundColor,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 3,
+      shadowColor: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.6 : 0.18),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+              color: theme.colorScheme.onSurface,
+              height: 1.1,
+            ),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 3),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: Text(
+                subtitle!,
+                key: ValueKey(subtitle),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: t.muted, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        for (final a in actions) Padding(padding: const EdgeInsets.only(left: 8), child: a),
+        const SizedBox(width: 16),
+      ],
+      bottom: bottom == null ? null : PreferredSize(preferredSize: const Size.fromHeight(bottomHeight), child: bottom!),
+    );
+  }
+}
+
+/// A round, tinted icon button for page headers.
+class HeaderButton extends StatelessWidget {
+  const HeaderButton({super.key, required this.icon, required this.tooltip, this.onTap, this.active = false});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SbTokens.of(context);
+    final body = AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(color: active ? t.accent : t.surface2, shape: BoxShape.circle),
+      child: Icon(icon, size: 22, color: active ? t.onAccent : null),
+    );
+    if (onTap == null) return Tooltip(message: tooltip, child: body);
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: body),
+      ),
+    );
+  }
+}
