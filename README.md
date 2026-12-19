@@ -24,4 +24,4 @@ Flutter.
 
 ## Licence
 
-To be added.
+GPL-3.0. See [LICENSE](LICENSE). Free forever, no ads, no tracking, no paid features.

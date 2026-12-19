@@ -58,19 +58,19 @@ Release column: **1** = first usable build (the core you asked for), **2** = par
 | 32 | Bluetooth / headset buttons | Usual | Yes | 1 |
 | 33 | Home-screen widget with cover, progress and all controls | Not in Sirin's listing | Yes, two sizes, resizable | 2 |
 | 34 | Android Auto | Play (What's new) | Yes | later |
+| 35 | Built-in torrent client: torrent file or magnet link, Wi-Fi only that really is Wi-Fi only | Play | Yes, after the player is solid | later |
 
 ## Look and settings
 
 | # | Feature | Sirin | SwiftBook | Release |
 |---|---|---|---|---|
-| 35 | Theme | Usual (light/dark) | Light / dark / system; Material You or SwiftBook style; accent colour; true black | 1 |
-| 36 | Everything customisable in Settings | Partial | Skip values, speed, sleep timer, auto rewind, library layout, scan rules | 1 |
+| 36 | Theme | Usual (light/dark) | Light / dark / system; Material You or SwiftBook style; accent colour; true black | 1 |
+| 37 | Everything customisable in Settings | Partial | Skip values, speed, sleep timer, auto rewind, library layout, scan rules | 1 |
 
-## Left out on purpose
+## Not in SwiftBook
 
 | # | Feature | Sirin | SwiftBook |
 |---|---|---|---|
-| 37 | Built-in torrent client (torrent file, magnet link, Wi-Fi only) | Play | Not planned: it's a local player, and Sirin users report it uses mobile data even with "Wi-Fi only" on. Ask Parth. |
 | 38 | Paid features ($9.99 in-app) | Play | None: free and open source |
 
 ## How SwiftBook keeps progress safe
