@@ -33,6 +33,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final m = AppScope.of(context);
     if (state == AppLifecycleState.paused || state == AppLifecycleState.detached || state == AppLifecycleState.hidden) {
       m.controller.saveNow();
+      if (state == AppLifecycleState.paused) m.autoBackup();
     }
     if (state == AppLifecycleState.resumed) m.reload();
   }

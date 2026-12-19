@@ -31,6 +31,9 @@ class Settings {
 
   /// Material You takes its colours from the wallpaper (Android 12+).
   bool wallpaperColors = true;
+
+  /// Writes a backup of progress and bookmarks to Internal storage/SwiftBook/Backups once a day.
+  bool autoBackup = true;
   LibraryLayout layout = LibraryLayout.grid;
 
   // Library
@@ -53,6 +56,7 @@ class Settings {
         'accent': accent,
         'trueBlack': trueBlack,
         'wallpaperColors': wallpaperColors,
+        'autoBackup': autoBackup,
         'layout': layout.name,
         'roots': roots,
         'rescanOnStart': rescanOnStart,
@@ -93,6 +97,7 @@ class Settings {
     s.accent = get<int>('accent') ?? s.accent;
     s.trueBlack = get<bool>('trueBlack') ?? s.trueBlack;
     s.wallpaperColors = get<bool>('wallpaperColors') ?? s.wallpaperColors;
+    s.autoBackup = get<bool>('autoBackup') ?? s.autoBackup;
     s.layout = named(LibraryLayout.values, 'layout') ?? s.layout;
     s.roots = (get<List>('roots') ?? const []).whereType<String>().toList();
     s.rescanOnStart = get<bool>('rescanOnStart') ?? s.rescanOnStart;

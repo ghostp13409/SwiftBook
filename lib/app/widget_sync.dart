@@ -5,6 +5,7 @@ import 'package:home_widget/home_widget.dart';
 import '../core/playback/widget_snapshot.dart';
 import '../core/settings.dart';
 import 'app_model.dart';
+import 'covers.dart';
 
 /// Keeps the home-screen widgets in step with playback.
 ///
@@ -61,7 +62,7 @@ class WidgetSync {
       total: tl.total,
       speed: c.speed,
       playing: c.playing,
-      coverPath: _coverFor == book.fingerprint ? _cover : '',
+      coverPath: _coverFor == CoverCache.keyOf(book) ? _cover : '',
       skipBackSeconds: s.skipBack.inSeconds,
       skipForwardSeconds: s.skipForward.inSeconds,
       accent: accent,
@@ -80,9 +81,9 @@ class WidgetSync {
       do {
         _again = false;
         final book = model.controller.book;
-        if (book != null && _coverFor != book.fingerprint) {
+        if (book != null && _coverFor != CoverCache.keyOf(book)) {
           _cover = await model.covers.coverFile(book) ?? '';
-          _coverFor = book.fingerprint;
+          _coverFor = CoverCache.keyOf(book);
         }
         final next = _snapshot();
         final change = next.changeFrom(_shown);

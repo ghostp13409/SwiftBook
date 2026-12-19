@@ -13,6 +13,7 @@ void main() {
     expect(s.style, AppStyle.swiftbook);
     expect(s.themeMode, ThemeChoice.system);
     expect(s.wallpaperColors, isTrue);
+    expect(s.autoBackup, isTrue);
   });
 
   test('settings round-trip through the store, unknown keys ignored', () {
@@ -27,6 +28,7 @@ void main() {
       ..accent = 0xFF4FA3F7
       ..trueBlack = true
       ..wallpaperColors = false
+      ..autoBackup = false
       ..roots = ['/sdcard/Audiobooks', '/sdcard/More'];
     store.saveSettings(s);
     final back = store.loadSettings();
@@ -37,6 +39,7 @@ void main() {
     expect(back.accent, 0xFF4FA3F7);
     expect(back.trueBlack, isTrue);
     expect(back.wallpaperColors, isFalse);
+    expect(back.autoBackup, isFalse);
     expect(back.roots, ['/sdcard/Audiobooks', '/sdcard/More']);
   });
 

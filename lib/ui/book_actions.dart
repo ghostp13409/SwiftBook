@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/library/library_store.dart';
 import 'common.dart';
+import 'edit_book_screen.dart';
 import 'theme.dart';
 
 /// Long-press menu for a book.
@@ -62,6 +63,31 @@ Future<void> showBookActions(BuildContext context, Book book) {
             if (m.controller.book?.id == book.id) await m.controller.pause();
             m.resetProgress(book);
             if (m.controller.book?.id == book.id) await m.controller.seekTo(Duration.zero, reason: SaveReason.reset);
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.edit_outlined),
+          title: const Text('Edit details'),
+          subtitle: const Text('Title, author, narrator, series, cover'),
+          onTap: () {
+            Navigator.pop(sheet);
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              fullscreenDialog: true,
+              builder: (_) => EditBookScreen(book: book),
+            ));
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.visibility_off_outlined),
+          title: const Text('Hide from library'),
+          subtitle: const Text('Keeps your place. Bring it back in Settings'),
+          onTap: () {
+            Navigator.pop(sheet);
+            m.setHidden(book, true);
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('${book.title} hidden'),
+              action: SnackBarAction(label: 'Undo', onPressed: () => m.setHidden(book, false)),
+            ));
           },
         ),
         if (book.description != null)

@@ -1,4 +1,7 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../app/app_model.dart';
 
 import '../core/settings.dart';
 import 'common.dart';
@@ -147,6 +150,12 @@ class SettingsScreen extends StatelessWidget {
                     value: s.sleepFadeOut,
                     onChanged: (v) => set((x) => x.sleepFadeOut = v),
                   ),
+                  _Switch(
+                    title: 'Shake to add 5 minutes',
+                    subtitle: 'While the timer runs',
+                    value: s.sleepShakeToExtend,
+                    onChanged: (v) => set((x) => x.sleepShakeToExtend = v),
+                  ),
                 ],
               ),
               const _Heading('Library'),
@@ -181,6 +190,37 @@ class SettingsScreen extends StatelessWidget {
                     value: s.rescanOnStart,
                     onChanged: (v) => set((x) => x.rescanOnStart = v),
                   ),
+                  if (m.hiddenBooks.isNotEmpty)
+                    ListTile(
+                      leading: const Icon(Icons.visibility_off_outlined),
+                      title: const Text('Hidden books'),
+                      trailing: Text('${m.hiddenBooks.length} ›', style: TextStyle(color: t.muted)),
+                      onTap: () => _showHidden(context),
+                    ),
+                ],
+              ),
+              const _Heading('Backup'),
+              _Group(
+                children: [
+                  _Switch(
+                    title: 'Back up every day',
+                    subtitle: 'Your places, history, bookmarks and settings, to Internal storage › SwiftBook › Backups. '
+                        'It stays there if the app is removed.',
+                    value: s.autoBackup,
+                    onChanged: (v) => set((x) => x.autoBackup = v),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.save_outlined),
+                    title: const Text('Back up now'),
+                    subtitle: Text(_lastBackup(m)),
+                    onTap: () => _backupNow(context),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.settings_backup_restore_rounded),
+                    title: const Text('Restore from a backup'),
+                    subtitle: const Text('Adds to what is here; newer places on this phone are kept'),
+                    onTap: () => _showRestore(context),
+                  ),
                 ],
               ),
               const _Heading('About'),
@@ -198,6 +238,108 @@ class SettingsScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  static String _lastBackup(AppModel m) {
+    final newest = m.backups.list().firstOrNull;
+    if (newest == null) return 'No backups yet';
+    final at = newest.lastModifiedSync();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return 'Last: ${at.day}/${at.month}/${at.year} ${two(at.hour)}:${two(at.minute)}';
+  }
+
+  Future<void> _backupNow(BuildContext context) async {
+    final m = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final f = m.backupNow();
+      messenger.showSnackBar(SnackBar(content: Text('Saved ${f.uri.pathSegments.last}')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Could not save the backup: $e')));
+    }
+    m.reload();
+  }
+
+  Future<void> _restore(BuildContext context, Future<String> Function() read) async {
+    final m = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final r = m.restore(await read());
+      messenger.showSnackBar(SnackBar(
+        content: Text(r.pending == 0
+            ? 'Restored ${r.matched} book${r.matched == 1 ? '' : 's'}'
+            : 'Restored ${r.matched}. ${r.pending} more will be restored when a scan finds them'),
+      ));
+    } on FormatException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Could not read the backup: $e')));
+    }
+  }
+
+  void _showRestore(BuildContext context) {
+    final m = AppScope.of(context);
+    final files = m.backups.list();
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text('Restore from a backup', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          ),
+          for (final f in files.take(7))
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(f.uri.pathSegments.last),
+              onTap: () {
+                Navigator.pop(sheet);
+                _restore(context, f.readAsString);
+              },
+            ),
+          ListTile(
+            leading: const Icon(Icons.folder_open_rounded),
+            title: const Text('Choose a file…'),
+            onTap: () async {
+              Navigator.pop(sheet);
+              final picked = await FilePicker.pickFiles(dialogTitle: 'Choose a SwiftBook backup');
+              if (picked.isEmpty || !context.mounted) return;
+              await _restore(context, picked.first.xFile.readAsString);
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+
+  void _showHidden(BuildContext context) {
+    final m = AppScope.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheet) => ListenableBuilder(
+        listenable: m,
+        builder: (context, _) {
+          final hidden = m.hiddenBooks;
+          return SafeArea(
+            child: ListView(shrinkWrap: true, children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text('Hidden books', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ),
+              if (hidden.isEmpty)
+                const Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 24), child: Text('All books are showing again.')),
+              for (final b in hidden)
+                ListTile(
+                  leading: CoverImage(book: b, size: 40, showTitle: false, radius: 6),
+                  title: Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: b.author == null ? null : Text(b.author!),
+                  trailing: TextButton(onPressed: () => m.setHidden(b, false), child: const Text('Show')),
+                ),
+            ]),
+          );
+        },
+      ),
     );
   }
 

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_model.dart';
+import '../app/covers.dart';
 import '../core/library/library_store.dart';
 import 'theme.dart';
 
@@ -48,14 +49,14 @@ class _CoverImageState extends State<CoverImage> {
   @override
   void didUpdateWidget(CoverImage old) {
     super.didUpdateWidget(old);
-    if (old.book.fingerprint != widget.book.fingerprint) _load();
+    if (CoverCache.keyOf(old.book) != CoverCache.keyOf(widget.book)) _load();
   }
 
   void _load() {
     final covers = AppScope.of(context).covers;
     final b = widget.book;
-    if (_forFingerprint == b.fingerprint && _done) return;
-    _forFingerprint = b.fingerprint;
+    if (_forFingerprint == CoverCache.keyOf(b) && _done) return;
+    _forFingerprint = CoverCache.keyOf(b);
     if (covers.knows(b)) {
       _path = covers.peek(b);
       _done = true;
@@ -63,7 +64,7 @@ class _CoverImageState extends State<CoverImage> {
     }
     _done = false;
     covers.coverFile(b).then((p) {
-      if (!mounted || _forFingerprint != b.fingerprint) return;
+      if (!mounted || _forFingerprint != CoverCache.keyOf(b)) return;
       setState(() {
         _path = p;
         _done = true;

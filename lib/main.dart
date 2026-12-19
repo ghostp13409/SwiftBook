@@ -9,6 +9,7 @@ import 'app/app_model.dart';
 import 'app/audio_handler.dart';
 import 'app/covers.dart';
 import 'app/just_audio_engine.dart';
+import 'app/shake_to_extend.dart';
 import 'app/widget_sync.dart';
 import 'core/library/library_store.dart';
 import 'core/playback/playback_controller.dart';
@@ -54,6 +55,7 @@ Future<void> main() async {
   });
 
   WidgetSync(model).start();
+  ShakeToExtend(model).start();
 
   runApp(SwiftBookApp(model: model));
   if (settings.rescanOnStart && settings.roots.isNotEmpty) model.rescan();

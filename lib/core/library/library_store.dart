@@ -121,6 +121,9 @@ class HistoryEntry {
 
 const _historyLimit = 50;
 const _mergeWindow = Duration(seconds: 5);
+
+/// A second bookmark this close to an existing one is the same bookmark.
+const _sameBookmark = Duration(seconds: 2);
 const _schemaVersion = 2;
 
 /// The library and listening progress, in one SQLite file.
@@ -446,10 +449,16 @@ class LibraryStore {
     final b = book(bookId);
     if (b == null || b.files.isEmpty) return -1;
     final idx = fileIndex.clamp(0, b.files.length - 1);
+    final key = _fileKey(b, idx);
+    final near = _db.select(
+      'SELECT id FROM bookmarks WHERE book_id = ? AND file_key = ? AND ABS(position_in_file_ms - ?) <= ? LIMIT 1',
+      [bookId, key, positionInFile.inMilliseconds, _sameBookmark.inMilliseconds],
+    ).firstOrNull;
+    if (near != null) return near['id'] as int;
     _db.execute(
       'INSERT INTO bookmarks (book_id, file_key, file_index, position_in_file_ms, position_ms, note, created_at) '
       'VALUES (?,?,?,?,?,?,?)',
-      [bookId, _fileKey(b, idx), idx, positionInFile.inMilliseconds, _bookPosition(b, idx, positionInFile).inMilliseconds,
+      [bookId, key, idx, positionInFile.inMilliseconds, _bookPosition(b, idx, positionInFile).inMilliseconds,
        note, (at ?? DateTime.now()).millisecondsSinceEpoch],
     );
     return _db.lastInsertRowId;

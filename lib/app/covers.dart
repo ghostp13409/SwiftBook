@@ -14,11 +14,14 @@ class CoverCache {
   final _pending = <String, Future<String?>>{};
 
   /// Cached answer, if any, without doing work (for fast list building).
-  String? peek(Book b) => _known[b.fingerprint];
-  bool knows(Book b) => _known.containsKey(b.fingerprint);
+  String? peek(Book b) => _known[keyOf(b)];
+  bool knows(Book b) => _known.containsKey(keyOf(b));
+
+  /// Changes when the listener picks another cover.
+  static String keyOf(Book b) => '${b.fingerprint}|${b.edits.coverPath ?? ''}';
 
   Future<String?> coverFile(Book b) {
-    final key = b.fingerprint;
+    final key = keyOf(b);
     if (_known.containsKey(key)) return Future.value(_known[key]);
     return _pending[key] ??= _find(b).then((v) {
       _known[key] = v;
@@ -28,6 +31,8 @@ class CoverCache {
   }
 
   Future<String?> _find(Book b) async {
+    final chosen = b.edits.coverPath;
+    if (chosen != null && await File(chosen).exists()) return chosen;
     final idx = b.embeddedCoverFile;
     if (idx != null && idx < b.files.length) {
       final out = File('$dir/${b.fingerprint}.img');

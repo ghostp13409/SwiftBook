@@ -37,6 +37,16 @@ void main() {
       expect(store.bookmarks(id), hasLength(1));
     });
 
+    test('adding a bookmark at the same spot again gives back the same one', () {
+      final id = addBook();
+      final a = store.addBookmark(id, fileIndex: 0, positionInFile: const Duration(seconds: 40));
+      final b = store.addBookmark(id, fileIndex: 0, positionInFile: const Duration(milliseconds: 41500));
+      expect(b, a);
+      expect(store.bookmarks(id), hasLength(1));
+      store.addBookmark(id, fileIndex: 0, positionInFile: const Duration(seconds: 45));
+      expect(store.bookmarks(id), hasLength(2));
+    });
+
     test('a bookmark follows its file when files are added in front', () {
       final id = addBook();
       store.addBookmark(id, fileIndex: 1, positionInFile: const Duration(seconds: 50), note: 'x');
