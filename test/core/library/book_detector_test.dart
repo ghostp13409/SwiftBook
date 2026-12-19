@@ -54,6 +54,56 @@ void main() {
     expect(books.single.title, 'Salt and Sea');
   });
 
+  group('names from folders and files', () {
+    test('"Author - Title" folder gives the author and the title', () {
+      final b = detect([
+        f('Sam Newman - Building Microservices/Part 001.mp3'),
+        f('Sam Newman - Building Microservices/Part 002.mp3'),
+      ]).single;
+      expect(b.title, 'Building Microservices');
+      expect(b.author, 'Sam Newman');
+    });
+
+    test('"Title - Subtitle" folder keeps both as a title with a colon', () {
+      final b = detect([f('How Not to Invest - The ideas and numbers/How Not to Invest.m4b')]).single;
+      expect(b.title, 'How Not to Invest: The ideas and numbers');
+      expect(b.author, isNull);
+    });
+
+    test('"The X - Y" is not read as an author', () {
+      final b = detect([f('The Martian - Andy Weir/01.mp3'), f('The Martian - Andy Weir/02.mp3')]).single;
+      expect(b.author, isNull);
+    });
+
+    test('IDs and years in brackets are dropped from names', () {
+      final b = detect([
+        f('Yanis Varoufakis - Technofeudalism [B0BYT5ZTP9]/a.mp3'),
+        f('Yanis Varoufakis - Technofeudalism [B0BYT5ZTP9]/b.mp3'),
+      ]).single;
+      expect(b.title, 'Technofeudalism');
+      expect(b.author, 'Yanis Varoufakis');
+      expect(
+        detect([f('Escape From Camp 14 [2013]/x.mp3'), f('Escape From Camp 14 [2013]/y.mp3')]).single.title,
+        'Escape From Camp 14',
+      );
+    });
+
+    test('"_ " in a file name is read as a colon', () {
+      expect(
+        detect([f("Technofeudalism_ What Killed Capitalism [B0BYT5ZTP9].mp3")]).single.title,
+        'Technofeudalism: What Killed Capitalism',
+      );
+    });
+
+    test('tagged titles are kept, minus "(Unabridged)"', () {
+      final b = detect([
+        f('Sam Newman - X/a.m4b', album: 'Burned by Billionaires (Unabridged)', artist: 'Chuck Collins'),
+      ]).single;
+      expect(b.title, 'Burned by Billionaires');
+      expect(b.author, 'Chuck Collins');
+    });
+  });
+
   test('a folder of chapter files is one book, files in natural order', () {
     final books = detect([
       f('The Long Way Home/Chapter 10.mp3'),
@@ -121,11 +171,7 @@ void main() {
   });
 
   test('repeated file names in disc folders get their folder in the chapter title', () {
-    final books = detect([
-      f('Book/CD 1/01.mp3'),
-      f('Book/CD 1/02.mp3'),
-      f('Book/CD 2/01.mp3'),
-    ]);
+    final books = detect([f('Book/CD 1/01.mp3'), f('Book/CD 1/02.mp3'), f('Book/CD 2/01.mp3')]);
     expect(books.single.chapters.map((c) => c.title), ['CD 1 · 01', 'CD 1 · 02', 'CD 2 · 01']);
   });
 
@@ -143,10 +189,7 @@ void main() {
   });
 
   test('chapter titles fall back to file names when every file has the same title tag', () {
-    final books = detect([
-      f('Book/Part 1.mp3', title: 'Book'),
-      f('Book/Part 2.mp3', title: 'Book'),
-    ]);
+    final books = detect([f('Book/Part 1.mp3', title: 'Book'), f('Book/Part 2.mp3', title: 'Book')]);
     expect(books.single.chapters.map((c) => c.title), ['Part 1', 'Part 2']);
   });
 
@@ -168,7 +211,8 @@ void main() {
   });
 
   test('prefers album artist for the author and keeps series info', () {
-    final b = detect([f('x.m4b', album: 'X', artist: 'Reader', albumArtist: 'Writer', series: 'S', seriesIndex: '3')]).single;
+    final b = detect([f('x.m4b', album: 'X', artist: 'Reader', albumArtist: 'Writer', series: 'S', seriesIndex: '3')])
+        .single;
     expect(b.author, 'Writer');
     expect(b.series, 'S');
     expect(b.seriesIndex, '3');
@@ -177,7 +221,9 @@ void main() {
   test('picks a folder image as the cover when no file has one', () {
     final books = detect(
       [f('Book/01.mp3'), f('Book/02.mp3')],
-      images: {'$root/Book': ['$root/Book/back.jpg', '$root/Book/cover.jpg']},
+      images: {
+        '$root/Book': ['$root/Book/back.jpg', '$root/Book/cover.jpg'],
+      },
     );
     expect(books.single.coverPath, '$root/Book/cover.jpg');
   });
@@ -204,6 +250,10 @@ void main() {
 }
 
 List<Chapter> _chapters(int n, {int each = 60}) => [
-      for (var i = 0; i < n; i++)
-        Chapter(title: 'C${i + 1}', start: Duration(seconds: i * each), end: Duration(seconds: (i + 1) * each)),
-    ];
+  for (var i = 0; i < n; i++)
+    Chapter(
+      title: 'C${i + 1}',
+      start: Duration(seconds: i * each),
+      end: Duration(seconds: (i + 1) * each),
+    ),
+];

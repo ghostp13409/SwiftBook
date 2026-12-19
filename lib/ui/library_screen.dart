@@ -49,10 +49,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
         return RefreshIndicator(
           onRefresh: m.rescan,
           color: t.accent,
+          edgeOffset: MediaQuery.paddingOf(context).top + 64,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SliverSafeArea(bottom: false, sliver: SliverToBoxAdapter(child: _header(context, m))),
+              _appBar(context, m),
+              if (_searching) SliverToBoxAdapter(child: _searchField(context, m)),
               SliverToBoxAdapter(child: _chips(context, m)),
               if (m.scanning)
                 SliverToBoxAdapter(
@@ -105,17 +107,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                   sliver: SliverLayoutBuilder(
                     builder: (context, box) {
-                      // Square cover plus two lines of text, so rows sit snugly at any width or text size.
+                      // Square cover plus two measured lines of text, so rows fit at any width or font size.
                       const gap = 14.0;
                       final cols = (box.crossAxisExtent / 214).ceil().clamp(2, 8);
                       final cell = (box.crossAxisExtent - gap * (cols - 1)) / cols;
-                      final text = MediaQuery.textScalerOf(context).scale(13.5 * 1.4 + 12 * 1.4);
                       return SliverGrid(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: cols,
-                          mainAxisSpacing: 16,
+                          mainAxisSpacing: 18,
                           crossAxisSpacing: gap,
-                          mainAxisExtent: cell + 8 + text + 4,
+                          mainAxisExtent: cell + _GridBook.textHeight(context),
                         ),
                         delegate: SliverChildBuilderDelegate(
                           (context, i) => _GridBook(book: books[i], onTap: () => _play(m, books[i])),
@@ -133,6 +134,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     itemBuilder: (context, i) => _ListBook(book: books[i], onTap: () => _play(m, books[i])),
                   ),
                 ),
+              // Room for the floating mini player and tab bar.
+              SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom)),
             ],
           ),
         );
@@ -140,65 +143,76 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
-  Widget _header(BuildContext context, AppModel m) {
-    final theme = Theme.of(context);
+  Widget _appBar(BuildContext context, AppModel m) {
+    final bg = Theme.of(context).scaffoldBackgroundColor;
+    return SliverAppBar.medium(
+      title: const Text('Library'),
+      backgroundColor: bg,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      actions: [
+        IconButton(
+          tooltip: _searching ? 'Close search' : 'Search',
+          icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
+          onPressed: () => setState(() {
+            _searching = !_searching;
+            if (!_searching) {
+              _search.clear();
+              m.setQuery('');
+            }
+          }),
+        ),
+        PopupMenuButton<Object>(
+          tooltip: 'Sort and view',
+          icon: const Icon(Icons.sort_rounded),
+          onSelected: (v) {
+            if (v is LibrarySort) m.setSort(v);
+            if (v is LibraryLayout) m.updateSettings((s) => s.layout = v);
+          },
+          itemBuilder: (_) => [
+            for (final (s, label) in [
+              (LibrarySort.recent, 'Recently played'),
+              (LibrarySort.title, 'Title'),
+              (LibrarySort.author, 'Author'),
+              (LibrarySort.added, 'Recently added'),
+            ])
+              CheckedPopupMenuItem(value: s, checked: m.sort == s, child: Text(label)),
+            const PopupMenuDivider(),
+            CheckedPopupMenuItem(
+              value: LibraryLayout.grid,
+              checked: m.settings.layout == LibraryLayout.grid,
+              child: const Text('Grid'),
+            ),
+            CheckedPopupMenuItem(
+              value: LibraryLayout.list,
+              checked: m.settings.layout == LibraryLayout.list,
+              child: const Text('List'),
+            ),
+          ],
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+
+  Widget _searchField(BuildContext context, AppModel m) {
+    final t = SbTokens.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 8, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: _searching
-                ? TextField(
-                    controller: _search,
-                    autofocus: true,
-                    decoration: const InputDecoration(
-                      hintText: 'Search title, author, narrator',
-                      border: InputBorder.none,
-                    ),
-                    onChanged: m.setQuery,
-                  )
-                : Text('Library', style: theme.textTheme.headlineMedium),
-          ),
-          IconButton(
-            tooltip: _searching ? 'Close search' : 'Search',
-            icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
-            onPressed: () => setState(() {
-              _searching = !_searching;
-              if (!_searching) {
-                _search.clear();
-                m.setQuery('');
-              }
-            }),
-          ),
-          PopupMenuButton<Object>(
-            tooltip: 'Sort and view',
-            icon: const Icon(Icons.sort_rounded),
-            onSelected: (v) {
-              if (v is LibrarySort) m.setSort(v);
-              if (v is LibraryLayout) m.updateSettings((s) => s.layout = v);
-            },
-            itemBuilder: (_) => [
-              for (final (s, label) in [
-                (LibrarySort.recent, 'Recently played'),
-                (LibrarySort.title, 'Title'),
-                (LibrarySort.author, 'Author'),
-                (LibrarySort.added, 'Recently added'),
-              ])
-                CheckedPopupMenuItem(value: s, checked: m.sort == s, child: Text(label)),
-              const PopupMenuDivider(),
-              CheckedPopupMenuItem(
-                value: LibraryLayout.grid,
-                checked: m.settings.layout == LibraryLayout.grid,
-                child: const Text('Grid'),
-              ),
-              CheckedPopupMenuItem(
-                value: LibraryLayout.list,
-                checked: m.settings.layout == LibraryLayout.list,
-                child: const Text('List'),
-              ),
-            ],
-          ),
-        ],
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: TextField(
+        controller: _search,
+        autofocus: true,
+        onChanged: m.setQuery,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: 'Title, author or narrator',
+          prefixIcon: const Icon(Icons.search_rounded),
+          filled: true,
+          fillColor: t.surface2,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
+        ),
       ),
     );
   }
@@ -432,7 +446,7 @@ class _SeriesSection extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: 150 + MediaQuery.textScalerOf(context).scale(13.5 * 1.4 + 12 * 1.4) + 12,
+          height: 150 + _GridBook.textHeight(context),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -454,6 +468,28 @@ class _GridBook extends StatelessWidget {
   const _GridBook({required this.book, required this.onTap});
   final Book book;
   final VoidCallback onTap;
+
+  static const _title = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600);
+  static const _sub = TextStyle(fontSize: 12);
+
+  /// Height of the text under a cover, measured with the phone's font size.
+  static double textHeight(BuildContext context) {
+    final base = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    double line(TextStyle st) {
+      final tp = TextPainter(
+        text: TextSpan(text: 'Ag', style: base.merge(st)),
+        textScaler: scaler,
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      final h = tp.height;
+      tp.dispose();
+      return h;
+    }
+
+    return 8 + line(_title) + 2 + line(_sub) + 2;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -486,22 +522,35 @@ class _GridBook extends StatelessWidget {
                     child: _Badge('Done', color: t.accent, text: t.onAccent),
                   )
                 else if (f > 0)
-                  Positioned(right: 6, bottom: 6, child: _Badge('${(f * 100).floor()}%')),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.vertical(bottom: Radius.circular(t.coverRadius)),
+                      child: Container(
+                        height: 4,
+                        color: Colors.black.withValues(alpha: 0.4),
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: f.clamp(0.02, 1.0),
+                          heightFactor: 1,
+                          child: ColoredBox(color: t.accent),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            book.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-          ),
+          Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _title),
+          const SizedBox(height: 2),
           Text(
             [if (book.author != null) book.author!, words(book.duration)].join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: t.muted),
+            style: _sub.copyWith(color: t.muted),
           ),
         ],
       ),

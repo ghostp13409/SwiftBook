@@ -71,11 +71,7 @@ const _coverNames = ['cover', 'folder', 'front', 'albumart', 'albumartlarge', 'p
 ///   album (e.g. several .m4b books) gives one book per file.
 /// - Files lying directly in the root folder are separate books unless
 ///   their tags say they belong together.
-List<BookDraft> detectBooks(
-  String root,
-  List<ScannedFile> files, {
-  Map<String, List<String>> imagesByDir = const {},
-}) {
+List<BookDraft> detectBooks(String root, List<ScannedFile> files, {Map<String, List<String>> imagesByDir = const {}}) {
   final rootDir = _p.normalize(root);
   final groups = <String, List<_Entry>>{};
   final groupDirs = <String, Set<String>>{};
@@ -115,7 +111,10 @@ class _Entry {
 List<List<_Entry>> _split(String dir, String root, List<_Entry> entries) {
   if (entries.length == 1) return [entries];
 
-  final albums = {for (final e in entries) if (_clean(e.tags.album) != null) _clean(e.tags.album)!.toLowerCase()};
+  final albums = {
+    for (final e in entries)
+      if (_clean(e.tags.album) != null) _clean(e.tags.album)!.toLowerCase(),
+  };
   if (albums.length > 1) {
     final byAlbum = <String, List<_Entry>>{};
     final loose = <List<_Entry>>[];
@@ -132,7 +131,9 @@ List<List<_Entry>> _split(String dir, String root, List<_Entry> entries) {
 
   final allHaveChapters = entries.every((e) => e.tags.chapters.length >= 2);
   if (albums.isEmpty && (allHaveChapters || dir == root)) {
-    return [for (final e in entries) [e]];
+    return [
+      for (final e in entries) [e],
+    ];
   }
   return [entries];
 }
@@ -153,15 +154,21 @@ BookDraft _build(
 
   final tags = [for (final e in ordered) e.tags];
   final album = _common(tags.map((t) => t.album));
+  String? tagTitle;
+  String nameSource;
   if (single) {
     final t = ordered.single.tags;
-    b.title = _clean(t.album) ?? _clean(t.title) ?? _stem(ordered.single.file.path);
-    if (isFolderBook && _clean(t.album) == null && _clean(t.title) == null) b.title = _p.basename(dir);
+    tagTitle = _clean(t.album) ?? _clean(t.title);
+    nameSource = isFolderBook ? _p.basename(dir) : _stem(ordered.single.file.path);
   } else {
-    b.title = album ?? (dir == root ? _stem(ordered.first.file.path) : _p.basename(dir));
+    tagTitle = album;
+    nameSource = dir == root ? _stem(ordered.first.file.path) : _p.basename(dir);
   }
+  final fromName = nameParts(nameSource);
+  b.title = tagTitle != null ? _dropUnabridged(tagTitle) : fromName.title;
 
   b.author = _mostCommon(tags.map((t) => t.albumArtist)) ?? _mostCommon(tags.map((t) => t.artist));
+  if (b.author == null && tagTitle == null) b.author = fromName.author;
   if (b.author == null) {
     final parent = isFolderBook ? _p.dirname(dir) : dir;
     if (parent != root && _p.isWithin(root, parent)) b.author = _p.basename(parent);
@@ -188,7 +195,8 @@ BookDraft _build(
 List<_Entry> _order(List<_Entry> entries, String dir) {
   final list = [...entries];
   final tracks = list.map((e) => (e.folderDisc, e.tags.disc ?? 0, e.tags.track)).toList();
-  final allTracked = tracks.every((t) => t.$3 != null) && tracks.map((t) => '${t.$1}/${t.$2}/${t.$3}').toSet().length == tracks.length;
+  final allTracked =
+      tracks.every((t) => t.$3 != null) && tracks.map((t) => '${t.$1}/${t.$2}/${t.$3}').toSet().length == tracks.length;
   if (allTracked) {
     list.sort((a, b) {
       final c = a.folderDisc.compareTo(b.folderDisc);
@@ -249,6 +257,41 @@ String? _folderImage(Iterable<String> dirs, Map<String, List<String>> imagesByDi
 }
 
 String _stem(String path) => _p.basenameWithoutExtension(path);
+
+final _bracketed = RegExp(r'\s*\[[^\]]*\]');
+final _unabridged = RegExp(r'\s*[(\[](un)?abridged[)\]]\s*$', caseSensitive: false);
+final _yearParens = RegExp(r'\s*\((\d{4})\)\s*$');
+final _nameWord = RegExp(r"^(\p{Lu}[\p{L}'’.-]*|\p{Lu}\.)$", unicode: true);
+
+String _dropUnabridged(String s) {
+  final t = s.replaceFirst(_unabridged, '').trim();
+  return t.isEmpty ? s : t;
+}
+
+bool _looksLikePerson(String s) {
+  final words = s.split(RegExp(r'\s+'));
+  if (words.length < 2 || words.length > 4 || s.length > 40) return false;
+  if (const {'The', 'A', 'An'}.contains(words.first)) return false;
+  return words.every(_nameWord.hasMatch);
+}
+
+/// A title, and an author when it is plain, read from a folder or file name
+/// such as "Author - Title [ASIN]" or "Title_ Subtitle (2013)".
+({String title, String? author}) nameParts(String name) {
+  var n = name.replaceAll(_bracketed, '').replaceFirst(_yearParens, '').replaceAll('_ ', ': ').trim();
+  n = _dropUnabridged(n);
+  if (n.isEmpty) return (title: name.trim(), author: null);
+  final dash = n.indexOf(' - ');
+  if (dash > 0) {
+    final left = n.substring(0, dash).trim();
+    final right = n.substring(dash + 3).trim();
+    if (right.isNotEmpty) {
+      if (_looksLikePerson(left)) return (title: right, author: left);
+      return (title: '$left: $right', author: null);
+    }
+  }
+  return (title: n, author: null);
+}
 
 String? _clean(String? s) {
   final t = s?.trim();

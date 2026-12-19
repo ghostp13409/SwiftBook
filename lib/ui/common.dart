@@ -21,15 +21,17 @@ class AppScope extends InheritedWidget {
   bool updateShouldNotify(AppScope oldWidget) => model != oldWidget.model;
 }
 
-
 /// A book's cover, or a coloured placeholder with its title.
 class CoverImage extends StatefulWidget {
-  const CoverImage({super.key, required this.book, this.radius, this.showTitle = true, this.size});
+  const CoverImage({super.key, required this.book, this.radius, this.showTitle = true, this.size, this.decodeWidth});
 
   final Book book;
   final double? radius;
   final bool showTitle;
   final double? size;
+
+  /// Pixel width to decode at, for covers drawn blurred or very small.
+  final int? decodeWidth;
 
   @override
   State<CoverImage> createState() => _CoverImageState();
@@ -81,14 +83,19 @@ class _CoverImageState extends State<CoverImage> {
       child = Image.file(
         File(_path!),
         fit: BoxFit.cover,
-        cacheWidth: widget.size == null ? 600 : (widget.size! * MediaQuery.devicePixelRatioOf(context)).round(),
+        cacheWidth:
+            widget.decodeWidth ??
+            (widget.size == null ? 600 : (widget.size! * MediaQuery.devicePixelRatioOf(context)).round()),
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => _placeholder(),
       );
     } else {
       child = _placeholder();
     }
-    return ClipRRect(borderRadius: r, child: SizedBox(width: widget.size, height: widget.size, child: child));
+    return ClipRRect(
+      borderRadius: r,
+      child: SizedBox(width: widget.size, height: widget.size, child: child),
+    );
   }
 
   Widget _placeholder() {
@@ -97,7 +104,9 @@ class _CoverImageState extends State<CoverImage> {
     final a = HSLColor.fromAHSL(1, h, 0.35, 0.36).toColor();
     final b = HSLColor.fromAHSL(1, h, 0.45, 0.12).toColor();
     return DecoratedBox(
-      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [a, b])),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [a, b]),
+      ),
       child: widget.showTitle
           ? Align(
               alignment: Alignment.bottomLeft,
@@ -157,11 +166,180 @@ class SkipIcon extends StatelessWidget {
           Icon(forward ? Icons.rotate_right_rounded : Icons.rotate_left_rounded, size: size, color: c),
           Padding(
             padding: EdgeInsets.only(top: size * 0.08),
-            child: Text('$seconds',
-                style: TextStyle(fontSize: size * 0.3, fontWeight: FontWeight.w700, color: c, height: 1)),
+            child: Text(
+              '$seconds',
+              style: TextStyle(fontSize: size * 0.3, fontWeight: FontWeight.w700, color: c, height: 1),
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The round (or, in Material You, rounded-square) play / pause button.
+class RoundPlay extends StatelessWidget {
+  const RoundPlay({super.key, required this.playing, required this.onTap, this.size = 76});
+  final bool playing;
+  final VoidCallback onTap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SbTokens.of(context);
+    final ShapeBorder shape = t.material && size > 56
+        ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(size * 0.32))
+        : const CircleBorder();
+    return Semantics(
+      button: true,
+      label: playing ? 'Pause' : 'Play',
+      excludeSemantics: true,
+      child: Material(
+        color: t.accent,
+        shape: shape,
+        elevation: size > 56 ? 6 : 0,
+        shadowColor: t.accent.withValues(alpha: 0.5),
+        child: InkWell(
+          customBorder: shape,
+          onTap: onTap,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+              child: Icon(
+                playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                key: ValueKey(playing),
+                color: t.onAccent,
+                size: size * 0.56,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The title row at the top of a bottom sheet.
+class SheetTitle extends StatelessWidget {
+  const SheetTitle(this.title, {super.key, this.subtitle, this.trailing});
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  static const style = TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.2);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SbTokens.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: style),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 3),
+                  Text(subtitle!, style: TextStyle(fontSize: 13, color: t.muted)),
+                ],
+              ],
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// A quiet message with an icon, for empty lists.
+class EmptyNote extends StatelessWidget {
+  const EmptyNote({super.key, required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SbTokens.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(color: t.accent.withValues(alpha: 0.12), shape: BoxShape.circle),
+              child: Icon(icon, color: t.accent, size: 30),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: t.muted, height: 1.4),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Equal-width choices in rows of four.
+class ChoiceGrid extends StatelessWidget {
+  const ChoiceGrid({super.key, required this.labels, required this.onTap, this.selected = -1});
+  final List<String> labels;
+  final ValueChanged<int> onTap;
+  final int selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SbTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    const perRow = 4;
+    final rows = <Widget>[];
+    for (var r = 0; r < labels.length; r += perRow) {
+      rows.add(
+        Row(
+          children: [
+            for (var i = r; i < r + perRow; i++) ...[
+              if (i > r) const SizedBox(width: 8),
+              Expanded(
+                child: i >= labels.length
+                    ? const SizedBox()
+                    : Material(
+                        color: i == selected ? t.accent : scheme.onSurface.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => onTap(i),
+                          child: SizedBox(
+                            height: 48,
+                            child: Center(
+                              child: Text(
+                                labels[i],
+                                style: TextStyle(fontWeight: FontWeight.w600, color: i == selected ? t.onAccent : null),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[if (i > 0) const SizedBox(height: 8), rows[i]],
+      ],
     );
   }
 }
