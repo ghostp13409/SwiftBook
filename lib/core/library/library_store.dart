@@ -1,6 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
+import '../settings.dart';
 import 'book_detector.dart';
 
 /// Why a position was saved. Saves with a reason go into the book's
@@ -138,6 +139,7 @@ class LibraryStore {
           at INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS history_book ON history(book_id, at);
+        CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
       ''');
     }
     _db.execute('PRAGMA user_version = $_schemaVersion');
@@ -381,6 +383,20 @@ class LibraryStore {
       }
       _db.execute('DELETE FROM progress WHERE book_id = ?', [bookId]);
     });
+  }
+
+  // ------------------------------------------------------------- settings
+
+  Settings loadSettings() {
+    final r = _db.select("SELECT value FROM meta WHERE key = 'settings'").firstOrNull;
+    return Settings.fromJson(r?['value'] as String?);
+  }
+
+  void saveSettings(Settings s) {
+    _db.execute(
+      "INSERT INTO meta (key, value) VALUES ('settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      [s.toJson()],
+    );
   }
 
   // -------------------------------------------------------------- helpers
