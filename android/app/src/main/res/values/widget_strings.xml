@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_large_desc">Cover, chapter, progress and all playback controls</string>
+    <string name="widget_small_desc">Cover, progress, skip and play</string>
+    <string name="widget_play">Play or pause</string>
+    <string name="widget_back">Skip back</string>
+    <string name="widget_forward">Skip forward</string>
+    <string name="widget_prev">Previous chapter</string>
+    <string name="widget_next">Next chapter</string>
+    <string name="widget_open">Open SwiftBook</string>
+</resources>
