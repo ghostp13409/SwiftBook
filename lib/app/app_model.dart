@@ -98,7 +98,7 @@ class AppModel extends ChangeNotifier {
 
   void reload() {
     _books = store.books();
-    _progress = {for (final b in _books) if (store.progress(b.id) case final p?) b.id: p};
+    _progress = {for (final b in _books) b.id: ?store.progress(b.id)};
     notifyListeners();
   }
 

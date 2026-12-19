@@ -120,6 +120,15 @@ void main() {
     ]);
   });
 
+  test('repeated file names in disc folders get their folder in the chapter title', () {
+    final books = detect([
+      f('Book/CD 1/01.mp3'),
+      f('Book/CD 1/02.mp3'),
+      f('Book/CD 2/01.mp3'),
+    ]);
+    expect(books.single.chapters.map((c) => c.title), ['CD 1 · 01', 'CD 1 · 02', 'CD 2 · 01']);
+  });
+
   test('chapters of a multi-file book are its files, with running start times', () {
     final books = detect([
       f('Book/01.mp3', seconds: 100, title: 'Opening'),

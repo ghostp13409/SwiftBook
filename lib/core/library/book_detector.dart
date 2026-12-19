@@ -212,6 +212,14 @@ List<BookChapter> _chapters(List<_Entry> files, bool single) {
   final present = titles.whereType<String>().toList();
   final useTitles = present.toSet().length == present.length;
 
+  final stems = [for (final e in files) _stem(e.file.path)];
+  final stemsUnique = stems.toSet().length == stems.length;
+  String fileLabel(int i) {
+    if (stemsUnique) return stems[i];
+    final folder = _p.basename(_p.dirname(files[i].file.path));
+    return '$folder · ${stems[i]}';
+  }
+
   final out = <BookChapter>[];
   var offset = Duration.zero;
   for (var i = 0; i < files.length; i++) {
@@ -221,7 +229,7 @@ List<BookChapter> _chapters(List<_Entry> files, bool single) {
         out.add(BookChapter(title: c.title, start: offset + c.start, fileIndex: i, startInFile: c.start));
       }
     } else if (!single) {
-      final title = (useTitles ? titles[i] : null) ?? _stem(files[i].file.path);
+      final title = (useTitles ? titles[i] : null) ?? fileLabel(i);
       out.add(BookChapter(title: title, start: offset, fileIndex: i, startInFile: Duration.zero));
     }
     offset += t.duration ?? Duration.zero;

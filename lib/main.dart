@@ -35,7 +35,7 @@ Future<void> main() async {
     config: AudioServiceConfig(
       androidNotificationChannelId: 'io.github.ghostp13409.swiftbook.playback',
       androidNotificationChannelName: 'Playback',
-      androidNotificationIcon: 'mipmap/ic_launcher',
+      androidNotificationIcon: 'drawable/ic_stat_swiftbook',
       androidStopForegroundOnPause: true,
       fastForwardInterval: settings.skipForward,
       rewindInterval: settings.skipBack,

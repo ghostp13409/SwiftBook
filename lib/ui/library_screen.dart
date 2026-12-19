@@ -80,18 +80,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
               else if (m.settings.layout == LibraryLayout.grid)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 200,
-                      mainAxisSpacing: 18,
-                      crossAxisSpacing: 14,
-                      childAspectRatio: 0.72,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, i) => _GridBook(book: books[i], onTap: () => _play(m, books[i])),
-                      childCount: books.length,
-                    ),
-                  ),
+                  sliver: SliverLayoutBuilder(builder: (context, box) {
+                    // Square cover plus two lines of text, so rows sit snugly at any width or text size.
+                    const gap = 14.0;
+                    final cols = (box.crossAxisExtent / 214).ceil().clamp(2, 8);
+                    final cell = (box.crossAxisExtent - gap * (cols - 1)) / cols;
+                    final text = MediaQuery.textScalerOf(context).scale(13.5 * 1.4 + 12 * 1.4);
+                    return SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cols,
+                        mainAxisSpacing: 16,
+                        crossAxisSpacing: gap,
+                        mainAxisExtent: cell + 8 + text + 4,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => _GridBook(book: books[i], onTap: () => _play(m, books[i])),
+                        childCount: books.length,
+                      ),
+                    );
+                  }),
                 )
               else
                 SliverPadding(

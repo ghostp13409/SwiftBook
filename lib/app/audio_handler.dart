@@ -67,7 +67,7 @@ class SwiftBookAudioHandler extends BaseAudioHandler with SeekHandler {
     }
     final art = await covers.coverFile(book);
     final subtitle = [
-      if (chapterTitle != null) chapterTitle,
+      ?chapterTitle,
       if (book.author != null) book.author!,
     ].join(' · ');
     mediaItem.add(MediaItem(

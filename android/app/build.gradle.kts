@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "io.github.ghostp13409.swiftbook"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

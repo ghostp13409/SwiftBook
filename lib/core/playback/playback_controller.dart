@@ -21,7 +21,7 @@ class PlaybackController extends ChangeNotifier {
     required this.engine,
     required Settings Function() settings,
     DateTime Function()? clock,
-  })  : _settings = settings,
+  })  : _settings = settings, // ignore: prefer_initializing_formals
         _clock = clock ?? DateTime.now {
     _subs.add(engine.events.listen(_onEvent));
     _subs.add(engine.positions.listen((_) => _onPosition()));
