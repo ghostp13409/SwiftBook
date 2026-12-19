@@ -37,6 +37,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   crypto: ^3.0.8
   path: ^1.9.1
+  sqlite3: ^3.9.3
 
 dev_dependencies:
   flutter_test:

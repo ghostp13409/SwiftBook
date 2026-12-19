@@ -1,0 +1,421 @@
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart';
+
+import 'book_detector.dart';
+
+/// Why a position was saved. Saves with a reason go into the book's
+/// "Where was I?" history; periodic saves (no reason) only move the position.
+enum SaveReason { pause, seek, chapter, sleep, close, jump, reset }
+
+class SyncResult {
+  int added = 0;
+  int updated = 0;
+  int missing = 0;
+}
+
+class Book {
+  int id = 0;
+  String fingerprint = '';
+  String root = '';
+  String path = '';
+  String title = '';
+  String? author;
+  String? narrator;
+  String? series;
+  String? seriesIndex;
+  String? description;
+  String? year;
+  Duration duration = Duration.zero;
+  String? coverPath;
+  int? embeddedCoverFile;
+  DateTime addedAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime? finishedAt;
+  DateTime? lastPlayedAt;
+  bool missing = false;
+  List<BookFile> files = [];
+  List<BookChapter> chapters = [];
+}
+
+class Progress {
+  Progress(this.fileIndex, this.positionInFile, this.position, this.updatedAt);
+  final int fileIndex;
+  final Duration positionInFile;
+
+  /// Position within the whole book.
+  final Duration position;
+  final DateTime updatedAt;
+}
+
+class HistoryEntry {
+  HistoryEntry(this.fileIndex, this.positionInFile, this.position, this.reason, this.at);
+  final int fileIndex;
+  final Duration positionInFile;
+  final Duration position;
+  final SaveReason reason;
+  final DateTime at;
+}
+
+const _historyLimit = 50;
+const _mergeWindow = Duration(seconds: 5);
+const _schemaVersion = 1;
+
+/// The library and listening progress, in one SQLite file.
+///
+/// Built so progress is never lost: every save is its own committed
+/// transaction in WAL mode with full sync, rescans never delete or reset
+/// progress, books are matched by their files (fingerprint) or folder, and
+/// each book keeps its last 50 meaningful positions.
+class LibraryStore {
+  LibraryStore.inMemory() : _db = sqlite3.openInMemory() {
+    _init();
+  }
+
+  LibraryStore.open(String path) : _db = sqlite3.open(path) {
+    _init();
+  }
+
+  final Database _db;
+
+  void close() => _db.close();
+
+  void _init() {
+    _db.execute('PRAGMA journal_mode = WAL');
+    _db.execute('PRAGMA synchronous = FULL');
+    _db.execute('PRAGMA foreign_keys = ON');
+    final version = _db.select('PRAGMA user_version').first.values.first as int;
+    if (version < 1) {
+      _db.execute('''
+        CREATE TABLE IF NOT EXISTS books (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          fingerprint TEXT NOT NULL,
+          root TEXT NOT NULL,
+          path TEXT NOT NULL,
+          title TEXT NOT NULL,
+          author TEXT, narrator TEXT, series TEXT, series_index TEXT, description TEXT, year TEXT,
+          duration_ms INTEGER NOT NULL DEFAULT 0,
+          cover_path TEXT,
+          embedded_cover_file INTEGER,
+          added_at INTEGER NOT NULL,
+          finished_at INTEGER,
+          last_played_at INTEGER,
+          missing INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS books_fingerprint ON books(fingerprint);
+        CREATE INDEX IF NOT EXISTS books_path ON books(path);
+        CREATE TABLE IF NOT EXISTS book_files (
+          book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+          idx INTEGER NOT NULL,
+          path TEXT NOT NULL,
+          size INTEGER NOT NULL,
+          duration_ms INTEGER NOT NULL,
+          PRIMARY KEY (book_id, idx)
+        );
+        CREATE TABLE IF NOT EXISTS chapters (
+          book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+          idx INTEGER NOT NULL,
+          title TEXT NOT NULL,
+          start_ms INTEGER NOT NULL,
+          file_index INTEGER NOT NULL,
+          start_in_file_ms INTEGER NOT NULL,
+          PRIMARY KEY (book_id, idx)
+        );
+        CREATE TABLE IF NOT EXISTS progress (
+          book_id INTEGER PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE,
+          file_key TEXT NOT NULL,
+          file_index INTEGER NOT NULL,
+          position_in_file_ms INTEGER NOT NULL,
+          position_ms INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS history (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+          file_key TEXT NOT NULL,
+          file_index INTEGER NOT NULL,
+          position_in_file_ms INTEGER NOT NULL,
+          position_ms INTEGER NOT NULL,
+          reason TEXT NOT NULL,
+          at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS history_book ON history(book_id, at);
+      ''');
+    }
+    _db.execute('PRAGMA user_version = $_schemaVersion');
+  }
+
+  T _tx<T>(T Function() body) {
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      final r = body();
+      _db.execute('COMMIT');
+      return r;
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  // ---------------------------------------------------------------- scan
+
+  /// Brings the library in line with a scan of [root]. Books not found any
+  /// more are marked missing, never deleted, so their progress stays.
+  SyncResult syncScan(String root, List<BookDraft> drafts, {DateTime? now}) {
+    final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final result = SyncResult();
+    _tx(() {
+      final seen = <int>{};
+      for (final d in drafts) {
+        final id = _match(d, seen);
+        if (id == null) {
+          _db.execute(
+            'INSERT INTO books (fingerprint, root, path, title, author, narrator, series, series_index, '
+            'description, year, duration_ms, cover_path, embedded_cover_file, added_at) '
+            'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            [d.fingerprint, root, d.path, d.title, d.author, d.narrator, d.series, d.seriesIndex,
+             d.description, d.year, d.duration.inMilliseconds, d.coverPath, d.embeddedCoverFile, at],
+          );
+          final newId = _db.lastInsertRowId;
+          _writeFilesAndChapters(newId, d);
+          seen.add(newId);
+          result.added++;
+        } else {
+          _db.execute(
+            'UPDATE books SET fingerprint=?, root=?, path=?, title=?, author=?, narrator=?, series=?, '
+            'series_index=?, description=?, year=?, duration_ms=?, cover_path=?, embedded_cover_file=?, '
+            'missing=0 WHERE id=?',
+            [d.fingerprint, root, d.path, d.title, d.author, d.narrator, d.series, d.seriesIndex,
+             d.description, d.year, d.duration.inMilliseconds, d.coverPath, d.embeddedCoverFile, id],
+          );
+          _writeFilesAndChapters(id, d);
+          seen.add(id);
+          result.updated++;
+        }
+      }
+      final gone = _db.select('SELECT id FROM books WHERE root = ? AND missing = 0', [root])
+          .map((r) => r['id'] as int)
+          .where((id) => !seen.contains(id))
+          .toList();
+      for (final id in gone) {
+        _db.execute('UPDATE books SET missing = 1 WHERE id = ?', [id]);
+      }
+      result.missing = gone.length;
+    });
+    return result;
+  }
+
+  int? _match(BookDraft d, Set<int> seen) {
+    for (final sql in ['SELECT id FROM books WHERE fingerprint = ?', 'SELECT id FROM books WHERE path = ?']) {
+      final key = sql.contains('fingerprint') ? d.fingerprint : d.path;
+      for (final r in _db.select('$sql ORDER BY missing, id', [key])) {
+        final id = r['id'] as int;
+        if (!seen.contains(id)) return id;
+      }
+    }
+    return null;
+  }
+
+  void _writeFilesAndChapters(int id, BookDraft d) {
+    _db.execute('DELETE FROM book_files WHERE book_id = ?', [id]);
+    _db.execute('DELETE FROM chapters WHERE book_id = ?', [id]);
+    final fs = _db.prepare('INSERT INTO book_files (book_id, idx, path, size, duration_ms) VALUES (?,?,?,?,?)');
+    for (var i = 0; i < d.files.length; i++) {
+      final f = d.files[i];
+      fs.execute([id, i, f.path, f.size, f.duration.inMilliseconds]);
+    }
+    fs.close();
+    final cs = _db.prepare(
+        'INSERT INTO chapters (book_id, idx, title, start_ms, file_index, start_in_file_ms) VALUES (?,?,?,?,?,?)');
+    for (var i = 0; i < d.chapters.length; i++) {
+      final c = d.chapters[i];
+      cs.execute([id, i, c.title, c.start.inMilliseconds, c.fileIndex, c.startInFile.inMilliseconds]);
+    }
+    cs.close();
+  }
+
+  // ---------------------------------------------------------------- books
+
+  List<Book> books({bool includeMissing = false}) => _books(
+        includeMissing ? '' : 'WHERE missing = 0',
+        'ORDER BY title COLLATE NOCASE, id',
+      );
+
+  /// Books that have been played, most recent first.
+  List<Book> recentlyPlayed() =>
+      _books('WHERE missing = 0 AND last_played_at IS NOT NULL', 'ORDER BY last_played_at DESC, id DESC');
+
+  Book? book(int id) => _books('WHERE id = $id', '').firstOrNull;
+
+  List<Book> _books(String where, String order) {
+    final rows = _db.select('SELECT * FROM books $where $order');
+    return [for (final r in rows) _bookFrom(r)];
+  }
+
+  Book _bookFrom(Row r) {
+    final b = Book()
+      ..id = r['id'] as int
+      ..fingerprint = r['fingerprint'] as String
+      ..root = r['root'] as String
+      ..path = r['path'] as String
+      ..title = r['title'] as String
+      ..author = r['author'] as String?
+      ..narrator = r['narrator'] as String?
+      ..series = r['series'] as String?
+      ..seriesIndex = r['series_index'] as String?
+      ..description = r['description'] as String?
+      ..year = r['year'] as String?
+      ..duration = Duration(milliseconds: r['duration_ms'] as int)
+      ..coverPath = r['cover_path'] as String?
+      ..embeddedCoverFile = r['embedded_cover_file'] as int?
+      ..addedAt = DateTime.fromMillisecondsSinceEpoch(r['added_at'] as int)
+      ..finishedAt = _date(r['finished_at'])
+      ..lastPlayedAt = _date(r['last_played_at'])
+      ..missing = (r['missing'] as int) != 0;
+    b.files = [
+      for (final f in _db.select('SELECT * FROM book_files WHERE book_id = ? ORDER BY idx', [b.id]))
+        BookFile(f['path'] as String, f['size'] as int, Duration(milliseconds: f['duration_ms'] as int)),
+    ];
+    b.chapters = [
+      for (final c in _db.select('SELECT * FROM chapters WHERE book_id = ? ORDER BY idx', [b.id]))
+        BookChapter(
+          title: c['title'] as String,
+          start: Duration(milliseconds: c['start_ms'] as int),
+          fileIndex: c['file_index'] as int,
+          startInFile: Duration(milliseconds: c['start_in_file_ms'] as int),
+        ),
+    ];
+    return b;
+  }
+
+  void setFinished(int bookId, bool finished, {DateTime? at}) {
+    _db.execute('UPDATE books SET finished_at = ? WHERE id = ?',
+        [finished ? (at ?? DateTime.now()).millisecondsSinceEpoch : null, bookId]);
+  }
+
+  // ------------------------------------------------------------- progress
+
+  /// Saves the position. Commits before returning.
+  void saveProgress(int bookId, {required int fileIndex, required Duration positionInFile, SaveReason? reason, DateTime? at}) {
+    final b = book(bookId);
+    if (b == null || b.files.isEmpty) return;
+    final idx = fileIndex.clamp(0, b.files.length - 1);
+    final when = (at ?? DateTime.now()).millisecondsSinceEpoch;
+    final key = _fileKey(b, idx);
+    final pos = _bookPosition(b, idx, positionInFile).inMilliseconds;
+    _tx(() {
+      _db.execute(
+        'INSERT INTO progress (book_id, file_key, file_index, position_in_file_ms, position_ms, updated_at) '
+        'VALUES (?,?,?,?,?,?) ON CONFLICT(book_id) DO UPDATE SET file_key=excluded.file_key, '
+        'file_index=excluded.file_index, position_in_file_ms=excluded.position_in_file_ms, '
+        'position_ms=excluded.position_ms, updated_at=excluded.updated_at',
+        [bookId, key, idx, positionInFile.inMilliseconds, pos, when],
+      );
+      _db.execute('UPDATE books SET last_played_at = ? WHERE id = ?', [when, bookId]);
+      if (reason != null) _addHistory(bookId, key, idx, positionInFile.inMilliseconds, pos, reason, when);
+    });
+  }
+
+  void _addHistory(int bookId, String key, int idx, int posInFile, int pos, SaveReason reason, int at) {
+    final last = _db.select(
+        'SELECT id, file_index, position_in_file_ms FROM history WHERE book_id = ? ORDER BY at DESC, id DESC LIMIT 1',
+        [bookId]).firstOrNull;
+    if (last != null &&
+        last['file_index'] == idx &&
+        ((last['position_in_file_ms'] as int) - posInFile).abs() <= _mergeWindow.inMilliseconds) {
+      _db.execute(
+        'UPDATE history SET file_key=?, position_in_file_ms=?, position_ms=?, reason=?, at=? WHERE id=?',
+        [key, posInFile, pos, reason.name, at, last['id']],
+      );
+    } else {
+      _db.execute(
+        'INSERT INTO history (book_id, file_key, file_index, position_in_file_ms, position_ms, reason, at) '
+        'VALUES (?,?,?,?,?,?,?)',
+        [bookId, key, idx, posInFile, pos, reason.name, at],
+      );
+    }
+    _db.execute(
+      'DELETE FROM history WHERE book_id = ? AND id NOT IN '
+      '(SELECT id FROM history WHERE book_id = ? ORDER BY at DESC, id DESC LIMIT $_historyLimit)',
+      [bookId, bookId],
+    );
+  }
+
+  /// The saved position, matched to the book's current files by file name,
+  /// so adding or reordering files does not move the listener's place.
+  Progress? progress(int bookId) {
+    final r = _db.select('SELECT * FROM progress WHERE book_id = ?', [bookId]).firstOrNull;
+    if (r == null) return null;
+    final b = book(bookId);
+    if (b == null || b.files.isEmpty) return null;
+    final resolved = _resolve(b, r['file_key'] as String, r['file_index'] as int,
+        Duration(milliseconds: r['position_in_file_ms'] as int), Duration(milliseconds: r['position_ms'] as int));
+    return Progress(resolved.$1, resolved.$2, _bookPosition(b, resolved.$1, resolved.$2),
+        DateTime.fromMillisecondsSinceEpoch(r['updated_at'] as int));
+  }
+
+  /// Newest first.
+  List<HistoryEntry> history(int bookId) {
+    final b = book(bookId);
+    if (b == null) return [];
+    return [
+      for (final r in _db.select('SELECT * FROM history WHERE book_id = ? ORDER BY at DESC, id DESC', [bookId]))
+        () {
+          final (idx, inFile) = _resolve(b, r['file_key'] as String, r['file_index'] as int,
+              Duration(milliseconds: r['position_in_file_ms'] as int), Duration(milliseconds: r['position_ms'] as int));
+          return HistoryEntry(idx, inFile, _bookPosition(b, idx, inFile),
+              SaveReason.values.byName(r['reason'] as String), DateTime.fromMillisecondsSinceEpoch(r['at'] as int));
+        }(),
+    ];
+  }
+
+  /// Forgets the position (e.g. to listen again), keeping it in history.
+  void resetProgress(int bookId, {DateTime? at}) {
+    final r = _db.select('SELECT * FROM progress WHERE book_id = ?', [bookId]).firstOrNull;
+    _tx(() {
+      if (r != null) {
+        _db.execute(
+          'INSERT INTO history (book_id, file_key, file_index, position_in_file_ms, position_ms, reason, at) '
+          'VALUES (?,?,?,?,?,?,?)',
+          [bookId, r['file_key'], r['file_index'], r['position_in_file_ms'], r['position_ms'], SaveReason.reset.name,
+           (at ?? DateTime.now()).millisecondsSinceEpoch],
+        );
+      }
+      _db.execute('DELETE FROM progress WHERE book_id = ?', [bookId]);
+    });
+  }
+
+  // -------------------------------------------------------------- helpers
+
+  String _fileKey(Book b, int idx) {
+    final f = b.files[idx].path;
+    return p.posix.isWithin(b.path, f) ? p.posix.relative(f, from: b.path) : p.posix.basename(f);
+  }
+
+  (int, Duration) _resolve(Book b, String key, int storedIndex, Duration inFile, Duration bookPos) {
+    final keys = [for (var i = 0; i < b.files.length; i++) _fileKey(b, i)];
+    var idx = keys.indexOf(key);
+    if (idx < 0) {
+      final base = p.posix.basename(key);
+      final matches = [for (var i = 0; i < keys.length; i++) if (p.posix.basename(keys[i]) == base) i];
+      if (matches.length == 1) idx = matches.single;
+    }
+    if (idx >= 0) return (idx, inFile);
+    // The file is gone: fall back to the same place in the whole book.
+    var rest = bookPos;
+    for (var i = 0; i < b.files.length; i++) {
+      final d = b.files[i].duration;
+      if (rest < d || i == b.files.length - 1) return (i, rest < d ? rest : d);
+      rest -= d;
+    }
+    return (0, Duration.zero);
+  }
+
+  Duration _bookPosition(Book b, int idx, Duration inFile) {
+    var total = Duration.zero;
+    for (var i = 0; i < idx && i < b.files.length; i++) {
+      total += b.files[i].duration;
+    }
+    return total + inFile;
+  }
+
+  static DateTime? _date(Object? v) => v == null ? null : DateTime.fromMillisecondsSinceEpoch(v as int);
+}
