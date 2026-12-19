@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwiftBook mockups</title>
+<style>
+  :root { --accent: #F2994A; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Roboto, system-ui, sans-serif; background: #1b1d22; color: #e8e8ea; min-height: 100vh; }
+  header { padding: 24px 32px 8px; }
+  header h1 { font-size: 22px; font-weight: 600; }
+  header p { color: #9a9ca3; font-size: 14px; margin-top: 4px; max-width: 900px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 20px; padding: 16px 32px; align-items: center; }
+  .group { display: flex; gap: 6px; align-items: center; }
+  .group span { font-size: 12px; color: #9a9ca3; margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; }
+  .controls button { background: #2a2d34; color: #e8e8ea; border: 1px solid #3a3d45; border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+  .controls button.on { background: #e8e8ea; color: #1b1d22; border-color: #e8e8ea; }
+  .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .swatch.on { border-color: #fff; box-shadow: 0 0 0 2px #1b1d22 inset; }
+  .stage { display: flex; flex-wrap: wrap; gap: 36px; padding: 16px 32px 48px; }
+  .phonewrap { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .phonewrap .cap { font-size: 13px; color: #9a9ca3; }
+
+  /* Phone */
+  .phone { width: 330px; height: 690px; border-radius: 38px; padding: 10px; background: #0b0c0e; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--fg); display: flex; flex-direction: column; }
+  .status { height: 30px; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 12px; color: var(--muted); flex: none; }
+  .scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  /* Theme tokens: SwiftBook style */
+  .sb.dark  { --bg:#111317; --surf:#1a1d23; --surf2:#232730; --fg:#f2f2f4; --muted:#8d919b; --line:#2a2e37; --on-accent:#111317; }
+  .sb.light { --bg:#f6f5f2; --surf:#ffffff; --surf2:#ecebe7; --fg:#17181c; --muted:#6b6e76; --line:#e2e0db; --on-accent:#ffffff; }
+  .sb { --radius: 14px; --cover-radius: 10px; --title-weight: 700; }
+  /* Material You: tonal surfaces tinted by accent */
+  .m3.dark  { --bg: color-mix(in srgb, var(--accent) 6%, #121212); --surf: color-mix(in srgb, var(--accent) 12%, #1a1a1a); --surf2: color-mix(in srgb, var(--accent) 22%, #222); --fg:#ece6ef; --muted:#b0a8b5; --line: color-mix(in srgb, var(--accent) 20%, #2a2a2a); --on-accent:#1a1a1a; }
+  .m3.light { --bg: color-mix(in srgb, var(--accent) 6%, #fffbff); --surf: color-mix(in srgb, var(--accent) 12%, #ffffff); --surf2: color-mix(in srgb, var(--accent) 24%, #ffffff); --fg:#1d1b20; --muted:#5f5a64; --line: color-mix(in srgb, var(--accent) 22%, #ffffff); --on-accent:#ffffff; }
+  .m3 { --radius: 28px; --cover-radius: 16px; --title-weight: 500; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 20px 12px; }
+  .topbar h2 { font-size: 26px; font-weight: var(--title-weight); letter-spacing: -.01em; }
+  .icon { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); cursor: pointer; }
+  .icon svg { width: 22px; height: 22px; }
+  .chips { display: flex; gap: 8px; padding: 0 20px 14px; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex: none; font-size: 13px; padding: 7px 14px; border-radius: 999px; background: var(--surf2); color: var(--fg); cursor: pointer; }
+  .chip.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+  .cont { margin: 0 20px 18px; padding: 14px; border-radius: var(--radius); background: var(--surf); display: flex; gap: 14px; align-items: center; cursor: pointer; }
+  .cont .meta { flex: 1; min-width: 0; }
+  .label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+  .t1 { font-size: 15px; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t2 { font-size: 12.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 4px; border-radius: 4px; background: var(--line); margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .playbtn { width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; flex: none; }
+  .m3 .playbtn { border-radius: 16px; }
+
+  .section { display: flex; justify-content: space-between; align-items: baseline; padding: 0 20px 10px; }
+  .section h3 { font-size: 15px; font-weight: 600; }
+  .section a { font-size: 12.5px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 14px; padding: 0 20px 90px; }
+  .book { cursor: pointer; }
+  .book .cv { aspect-ratio: 1; border-radius: var(--cover-radius); position: relative; overflow: hidden; }
+  .book .t1 { font-size: 13.5px; margin-top: 8px; }
+  .book .t2 { font-size: 12px; }
+  .book .ring { position: absolute; right: 6px; bottom: 6px; font-size: 10.5px; font-weight: 700; padding: 3px 7px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; }
+  .book .done { background: var(--accent); color: var(--on-accent); }
+  .book .series { position: absolute; left: 6px; top: 6px; font-size: 10px; padding: 3px 7px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; }
+
+  /* Covers (generated) */
+  .cv { display: flex; align-items: flex-end; padding: 10px; color: #fff; font-weight: 700; font-size: 14px; line-height: 1.1; }
+  .c1 { background: linear-gradient(150deg,#2f4858,#0f1c26); }
+  .c2 { background: linear-gradient(150deg,#8a3b2c,#3b1510); }
+  .c3 { background: linear-gradient(150deg,#3d5a40,#16241a); }
+  .c4 { background: linear-gradient(150deg,#4c3d78,#1c1533); }
+  .c5 { background: linear-gradient(150deg,#a07a2c,#3d2b08); }
+  .c6 { background: linear-gradient(150deg,#2c6e8a,#0c2733); }
+
+  .navbar { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; background: var(--surf); border-top: 1px solid var(--line); display: flex; justify-content: space-around; align-items: center; }
+  .m3 .navbar { border-top: none; height: 74px; }
+  .nav { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); cursor: pointer; }
+  .nav .pill { width: 56px; height: 30px; border-radius: 999px; display: grid; place-items: center; }
+  .nav.on { color: var(--fg); font-weight: 600; }
+  .nav.on .pill { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+  .sb .nav.on { color: var(--accent); }
+  .sb .nav.on .pill { background: transparent; }
+  .nav svg { width: 22px; height: 22px; }
+  .mini { position: absolute; left: 10px; right: 10px; bottom: 74px; background: var(--surf2); border-radius: var(--radius); padding: 8px 10px; display: flex; gap: 10px; align-items: center; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .m3 .mini { bottom: 82px; }
+  .mini .cv { width: 40px; height: 40px; border-radius: 8px; padding: 0; flex: none; }
+  .mini .meta { flex: 1; min-width: 0; }
+  .mini .t1 { font-size: 13px; margin: 0; }
+  .mini .t2 { font-size: 11.5px; }
+  .mini .bar { position: absolute; left: 12px; right: 12px; bottom: 3px; height: 2px; margin: 0; }
+
+  /* Player */
+  .player { padding: 4px 24px 20px; display: flex; flex-direction: column; height: 100%; }
+  .player .cv.big { width: 100%; aspect-ratio: 1; border-radius: calc(var(--cover-radius) + 6px); font-size: 26px; padding: 18px; box-shadow: 0 16px 40px rgba(0,0,0,.35); }
+  .ptitle { margin-top: 20px; font-size: 20px; font-weight: var(--title-weight); }
+  .pauthor { color: var(--muted); font-size: 14px; margin-top: 3px; }
+  .chap { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; padding: 10px 12px; border-radius: 12px; background: var(--surf); cursor: pointer; }
+  .chap b { font-weight: 600; }
+  .scrub { margin-top: 16px; }
+  .scrub .track { height: 6px; border-radius: 6px; background: var(--line); position: relative; }
+  .scrub .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: var(--accent); border-radius: 6px; }
+  .scrub .track b { position: absolute; left: 38%; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); transform: translate(-50%,-50%); }
+  .times { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 7px; }
+  .whole { font-size: 11.5px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .ctrls { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+  .ctrl { width: 48px; height: 48px; display: grid; place-items: center; position: relative; color: var(--fg); cursor: pointer; }
+  .ctrl svg { width: 28px; height: 28px; }
+  .ctrl small { position: absolute; font-size: 9.5px; font-weight: 700; top: 18px; }
+  .bigplay { width: 74px; height: 74px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; cursor: pointer; }
+  .m3 .bigplay { border-radius: 26px; }
+  .bigplay svg { width: 34px; height: 34px; }
+  .actions { display: flex; justify-content: space-between; margin-top: auto; padding-top: 14px; }
+  .act { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); cursor: pointer; }
+  .act svg { width: 22px; height: 22px; color: var(--fg); }
+  .act b { color: var(--fg); font-size: 13px; font-weight: 600; height: 22px; display: grid; place-items: center; }
+
+  /* Sheet */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 160px; background: var(--surf); border-radius: 24px 24px 0 0; padding: 10px 0 0; display: none; flex-direction: column; box-shadow: 0 -10px 30px rgba(0,0,0,.35); }
+  .sheet.show { display: flex; }
+  .grab { width: 36px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto 12px; }
+  .sheet h4 { font-size: 16px; padding: 0 20px 4px; }
+  .sheet .sub { font-size: 12px; color: var(--muted); padding: 0 20px 10px; }
+  .tabs2 { display: flex; gap: 8px; padding: 0 20px 10px; }
+  .row { display: flex; gap: 12px; align-items: center; padding: 11px 20px; font-size: 13.5px; cursor: pointer; }
+  .row .n { width: 22px; color: var(--muted); font-size: 12px; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .grow div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .d { color: var(--muted); font-size: 12px; }
+  .row.cur { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .row.cur .grow div:first-child { color: var(--accent); font-weight: 600; }
+  .row.past { color: var(--muted); }
+
+  /* Settings */
+  .sgroup { margin: 0 16px 16px; border-radius: var(--radius); background: var(--surf); overflow: hidden; }
+  .sgroup .h { font-size: 12px; color: var(--accent); font-weight: 700; padding: 0 22px 8px; text-transform: uppercase; letter-spacing: .07em; }
+  .srow { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; font-size: 14px; border-bottom: 1px solid var(--line); gap: 10px; }
+  .srow:last-child { border-bottom: none; }
+  .srow .v { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .srow .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .seg { display: flex; background: var(--surf2); border-radius: 999px; padding: 3px; }
+  .seg i { font-style: normal; font-size: 12px; padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+  .seg i.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .tog { width: 42px; height: 24px; border-radius: 999px; background: var(--line); position: relative; flex: none; cursor: pointer; }
+  .tog::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .tog.on { background: var(--accent); }
+  .tog.on::after { left: 21px; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 18px; height: 18px; border-radius: 50%; cursor: pointer; }
+
+  /* Home screen */
+  .home { background: linear-gradient(160deg,#3a4a6b 0%,#1f2738 55%,#141821 100%); color: #fff; }
+  .home .status { color: #dfe3ea; }
+  .clock { text-align: center; margin-top: 30px; font-size: 54px; font-weight: 300; }
+  .date { text-align: center; font-size: 13px; color: #c8ceda; }
+  .widget { margin: 26px 14px 0; border-radius: 24px; padding: 14px; background: var(--surf); color: var(--fg); }
+  .widget .top { display: flex; gap: 12px; align-items: center; }
+  .widget .cv { width: 64px; height: 64px; border-radius: 12px; padding: 0; flex: none; }
+  .widget .bar { margin-top: 12px; height: 5px; }
+  .widget .times { margin-top: 5px; font-size: 11px; }
+  .widget .wctrl { display: flex; justify-content: space-around; align-items: center; margin-top: 6px; }
+  .widget .ctrl { width: 40px; height: 40px; }
+  .widget .ctrl svg { width: 24px; height: 24px; }
+  .widget .ctrl small { top: 14px; font-size: 8.5px; }
+  .widget .bigplay { width: 50px; height: 50px; }
+  .widget .bigplay svg { width: 24px; height: 24px; }
+  .widget.small { width: 150px; margin: 14px 0 0 14px; display: inline-block; vertical-align: top; text-align: center; }
+  .widget.small .cv { width: 100%; height: 72px; border-radius: 12px; }
+  .apps { display: grid; grid-template-columns: repeat(4,1fr); gap: 18px; padding: 24px 22px; }
+  .apps i { aspect-ratio: 1; border-radius: 16px; background: rgba(255,255,255,.18); }
+  .qs { margin: 18px 12px 0; border-radius: 22px; padding: 14px; background: rgba(30,32,40,.92); color: #fff; }
+  .qs .top { display: flex; gap: 12px; align-items: center; }
+  .qs .cv { width: 46px; height: 46px; border-radius: 10px; padding: 0; flex: none; }
+  .qs .t2 { color: #b9bfcc; }
+  .qs .bar { background: rgba(255,255,255,.2); }
+  .qs .wctrl { display: flex; justify-content: space-around; margin-top: 8px; }
+  .qs .ctrl { color: #fff; }
+  .qslabel { font-size: 11px; color: #c8ceda; margin: 16px 16px 0; text-transform: uppercase; letter-spacing: .08em; }
+  .note { max-width: 330px; font-size: 12.5px; color: #9a9ca3; line-height: 1.45; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SwiftBook design mockups</h1>
+  <p>Clickable: switch the style, light/dark and accent colour at the top; tap the chapter row or the chapter icon on the player to open the chapter list; tap books, the mini-player and the bottom bar. Covers are placeholders: the app uses the real cover art from your files.</p>
+</header>
+
+<div class="controls">
+  <div class="group"><span>Style</span><button data-style="sb" class="on">SwiftBook</button><button data-style="m3">Material You</button></div>
+  <div class="group"><span>Mode</span><button data-mode="dark" class="on">Dark</button><button data-mode="light">Light</button></div>
+  <div class="group"><span>Accent</span>
+    <i class="swatch on" data-acc="#F2994A" style="background:#F2994A"></i>
+    <i class="swatch" data-acc="#4FA3F7" style="background:#4FA3F7"></i>
+    <i class="swatch" data-acc="#5BC08A" style="background:#5BC08A"></i>
+    <i class="swatch" data-acc="#B48CF2" style="background:#B48CF2"></i>
+    <i class="swatch" data-acc="#EF6F8E" style="background:#EF6F8E"></i>
+  </div>
+</div>
+
+<div class="stage">
+
+<!-- 1. Library -->
+<div class="phonewrap">
+<div class="phone"><div class="screen themed sb dark">
+  <div class="status"><span>9:41</span><span>▮▮▮ 86%</span></div>
+  <div class="scroll">
+    <div class="topbar"><h2>Library</h2>
+      <div style="display:flex;gap:2px">
+        <div class="icon" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
+        <div class="icon" title="Sort and view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg></div>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip on">All 48</span><span class="chip">Listening 3</span><span class="chip">Not started 39</span><span class="chip">Finished 6</span><span class="chip">Series</span><span class="chip">Authors</span>
+    </div>
+    <div class="cont" data-go="player">
+      <div class="cv c1" style="width:64px;height:64px;border-radius:10px;padding:0"></div>
+      <div class="meta">
+        <div class="label">Continue listening</div>
+        <div class="t1">The Long Way Home</div>
+        <div class="t2">Ch. 14 of 38 · 6 h 12 m left</div>
+        <div class="bar"><i style="width:38%"></i></div>
+      </div>
+      <div class="playbtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+    </div>
+    <div class="section"><h3>Recently added</h3><a>Sort: Recent ▾</a></div>
+    <div class="grid">
+      <div class="book" data-go="player"><div class="cv c1"><span class="ring">38%</span>The Long Way Home</div><div class="t1">The Long Way Home</div><div class="t2">A. Marlowe · 10 h 48 m</div></div>
+      <div class="book"><div class="cv c2"><span class="series">Ashfall #2</span><span class="ring">12%</span>Embers</div><div class="t1">Embers</div><div class="t2">J. Okafor · 14 h 05 m</div></div>
+      <div class="book"><div class="cv c3"><span class="ring done">Done</span>Quiet Rivers</div><div class="t1">Quiet Rivers</div><div class="t2">L. Haddad · 7 h 31 m</div></div>
+      <div class="book"><div class="cv c4">Orbit Theory</div><div class="t1">Orbit Theory</div><div class="t2">M. Chen · 11 h 20 m</div></div>
+      <div class="book"><div class="cv c5"><span class="series">Ashfall #1</span>Cinder</div><div class="t1">Cinder</div><div class="t2">J. Okafor · 12 h 44 m</div></div>
+      <div class="book"><div class="cv c6">Salt &amp; Sea</div><div class="t1">Salt &amp; Sea</div><div class="t2">R. Ibsen · 5 h 02 m</div></div>
+    </div>
+  </div>
+  <div class="mini" data-go="player">
+    <div class="cv c1"></div>
+    <div class="meta"><div class="t1">The Long Way Home</div><div class="t2">14 · The Crossing</div></div>
+    <div class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></div>
+    <div class="bar"><i style="width:38%"></i></div>
+  </div>
+  <div class="navbar">
+    <div class="nav on"><div class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M9 19V5M14 19l3-14 4 1-3 14z"/></svg></div>Library</div>
+    <div class="nav" data-go="player"><div class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></svg></div>Now playing</div>
+    <div class="nav" data-go="settings"><div class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.6 4.6V4a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4z"/></svg></div>Settings</div>
+  </div>
+</div></div>
+<div class="cap">1 · Library</div>
+<div class="note">Continue card at the top. Book title is always the main line (series shows as a small tag). Filter chips: Listening / Not started / Finished / Series / Authors. Grid or list in the sort menu.</div>
+</div>
+
+<!-- 2. Player -->
+<div class="phonewrap" id="player">
+<div class="phone"><div class="screen themed sb dark">
+  <div class="status"><span>9:41</span><span>▮▮▮ 86%</span></div>
+  <div class="player">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div style="font-size:12px;color:var(--muted)">Now playing</div>
+      <div class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></div>
+    </div>
+    <div class="cv big c1">The Long Way Home</div>
+    <div class="ptitle">The Long Way Home</div>
+    <div class="pauthor">A. Marlowe · read by S. Patel</div>
+    <div class="chap" data-sheet="chapters"><span><b>14 · The Crossing</b></span><span style="color:var(--muted);font-size:12px">14 / 38 ›</span></div>
+    <div class="scrub">
+      <div class="track"><i></i><b></b></div>
+      <div class="times"><span>8:21</span><span>-13:40</span></div>
+      <div class="whole">Book: 4 h 06 m of 10 h 48 m · 6 h 42 m left at 1.0x</div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl" title="Previous chapter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></div>
+      <div class="ctrl" title="Back 30 s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg><small>30</small></div>
+      <div class="bigplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></div>
+      <div class="ctrl" title="Forward 30 s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg><small>30</small></div>
+      <div class="ctrl" title="Next chapter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></div>
+    </div>
+    <div class="actions">
+      <div class="act"><b>1.0x</b>Speed</div>
+      <div class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>Sleep</div>
+      <div class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h12v17l-6-4-6 4z"/></svg>Bookmark</div>
+      <div class="act" data-sheet="chapters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Chapters</div>
+      <div class="act" data-sheet="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</div>
+    </div>
+  </div>
+  <div class="sheet" id="chapters">
+    <div class="grab"></div>
+    <h4>Chapters</h4>
+    <div class="sub">38 chapters · from the M4B chapter tags</div>
+    <div class="scroll">
+      <div class="row past"><span class="n">11</span><div class="grow"><div>The Lighthouse Keeper</div></div><span class="d">18:02</span></div>
+      <div class="row past"><span class="n">12</span><div class="grow"><div>Low Tide</div></div><span class="d">21:47</span></div>
+      <div class="row past"><span class="n">13</span><div class="grow"><div>Letters</div></div><span class="d">16:30</span></div>
+      <div class="row cur"><span class="n">14</span><div class="grow"><div>The Crossing</div><div class="bar" style="margin-top:6px"><i style="width:38%"></i></div></div><span class="d">22:01</span></div>
+      <div class="row"><span class="n">15</span><div class="grow"><div>Harbour Lights</div></div><span class="d">19:55</span></div>
+      <div class="row"><span class="n">16</span><div class="grow"><div>What the Sea Kept</div></div><span class="d">24:10</span></div>
+      <div class="row"><span class="n">17</span><div class="grow"><div>North</div></div><span class="d">17:38</span></div>
+      <div class="row"><span class="n">18</span><div class="grow"><div>The Second Letter</div></div><span class="d">20:12</span></div>
+    </div>
+  </div>
+  <div class="sheet" id="history">
+    <div class="grab"></div>
+    <h4>Where was I?</h4>
+    <div class="sub">Last positions in this book. Tap one to jump back. Kept even if a save goes wrong.</div>
+    <div class="scroll">
+      <div class="row cur"><div class="grow"><div>Ch. 14 · 8:21</div><div class="d">Now</div></div></div>
+      <div class="row"><div class="grow"><div>Ch. 14 · 2:05</div><div class="d">Today 08:12 · paused</div></div></div>
+      <div class="row"><div class="grow"><div>Ch. 13 · 16:30</div><div class="d">Yesterday 22:47 · sleep timer</div></div></div>
+      <div class="row"><div class="grow"><div>Ch. 12 · 4:40</div><div class="d">Yesterday 18:03 · chapter jump</div></div></div>
+      <div class="row"><div class="grow"><div>Ch. 11 · 9:58</div><div class="d">16 Dec 21:30 · paused</div></div></div>
+    </div>
+  </div>
+</div></div>
+<div class="cap">2 · Player</div>
+<div class="note">Chapter time and whole-book time both shown. Skip buttons show the seconds set in Settings. History sheet = the "never lose my place" safety net.</div>
+</div>
+
+<!-- 3. Settings -->
+<div class="phonewrap" id="settings">
+<div class="phone"><div class="screen themed sb dark">
+  <div class="status"><span>9:41</span><span>▮▮▮ 86%</span></div>
+  <div class="scroll">
+    <div class="topbar"><h2>Settings</h2></div>
+    <div class="sgroup" style="background:none"><div class="h" style="padding-left:6px">Look</div></div>
+    <div class="sgroup">
+      <div class="srow"><div>Style</div><div class="seg" data-seg="style"><i data-style="sb" class="on">SwiftBook</i><i data-style="m3">Material You</i></div></div>
+      <div class="srow"><div>Theme</div><div class="seg"><i>Light</i><i class="on">Dark</i><i>System</i></div></div>
+      <div class="srow"><div>Accent colour<div class="s">Material You can use your wallpaper colour</div></div><div class="dots">
+        <i data-acc="#F2994A" style="background:#F2994A"></i><i data-acc="#4FA3F7" style="background:#4FA3F7"></i><i data-acc="#5BC08A" style="background:#5BC08A"></i><i data-acc="#B48CF2" style="background:#B48CF2"></i></div></div>
+      <div class="srow"><div>True black in dark mode</div><div class="tog"></div></div>
+    </div>
+    <div class="sgroup" style="background:none"><div class="h" style="padding-left:6px">Playback</div></div>
+    <div class="sgroup">
+      <div class="srow"><div>Skip back</div><div class="v">30 s ›</div></div>
+      <div class="srow"><div>Skip forward</div><div class="v">30 s ›</div></div>
+      <div class="srow"><div>Default speed</div><div class="v">1.0x ›</div></div>
+      <div class="srow"><div>Rewind after pause<div class="s">Go back a little when you resume</div></div><div class="v">5 s ›</div></div>
+      <div class="srow"><div>Pause when headphones unplug</div><div class="tog on"></div></div>
+    </div>
+    <div class="sgroup" style="background:none"><div class="h" style="padding-left:6px">Sleep timer</div></div>
+    <div class="sgroup">
+      <div class="srow"><div>Default length</div><div class="v">30 min ›</div></div>
+      <div class="srow"><div>Shake to add time</div><div class="tog on"></div></div>
+      <div class="srow"><div>Fade out at the end</div><div class="tog on"></div></div>
+    </div>
+    <div class="sgroup" style="background:none"><div class="h" style="padding-left:6px">Library</div></div>
+    <div class="sgroup">
+      <div class="srow"><div>Folders<div class="s">/storage/emulated/0/Audiobooks</div></div><div class="v">1 ›</div></div>
+      <div class="srow"><div>Rescan on start</div><div class="tog on"></div></div>
+      <div class="srow"><div>Backup progress</div><div class="v">Daily ›</div></div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+</div></div>
+<div class="cap">3 · Settings</div>
+<div class="note">The Style switch here is the same as the one at the top of this page. Everything you named is a setting: skip values, speed, sleep timer, auto rewind, folders.</div>
+</div>
+
+<!-- 4. Home screen -->
+<div class="phonewrap">
+<div class="phone"><div class="screen home themed-w sb dark">
+  <div class="status"><span>9:41</span><span>▮▮▮ 86%</span></div>
+  <div class="clock">9:41</div>
+  <div class="date">Saturday, 19 December</div>
+  <div class="widget">
+    <div class="top">
+      <div class="cv c1"></div>
+      <div style="flex:1;min-width:0"><div class="t1">The Long Way Home</div><div class="t2">14 · The Crossing</div></div>
+    </div>
+    <div class="bar"><i style="width:38%"></i></div>
+    <div class="times"><span>4 h 06 m</span><span>6 h 42 m left</span></div>
+    <div class="wctrl">
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></div>
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg><small>30</small></div>
+      <div class="bigplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg><small>30</small></div>
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></div>
+    </div>
+  </div>
+  <div class="widget small">
+    <div class="cv c1"></div>
+    <div class="bar" style="margin-top:8px"><i style="width:38%"></i></div>
+    <div class="wctrl" style="margin-top:4px">
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg><small>30</small></div>
+      <div class="bigplay" style="width:42px;height:42px"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg><small>30</small></div>
+    </div>
+  </div>
+  <div class="apps"><i></i><i></i><i></i><i></i></div>
+</div></div>
+<div class="cap">4 · Home-screen widgets</div>
+<div class="note">Large widget: cover, chapter, whole-book progress and every control. Small widget: cover, progress, skip and play. Both follow the app's style and accent.</div>
+</div>
+
+<!-- 5. Quick settings -->
+<div class="phonewrap">
+<div class="phone"><div class="screen home">
+  <div class="status"><span>9:41</span><span>▮▮▮ 86%</span></div>
+  <div class="qslabel">Quick settings · media</div>
+  <div class="qs">
+    <div class="top">
+      <div class="cv c1"></div>
+      <div style="flex:1;min-width:0"><div class="t1">The Long Way Home</div><div class="t2">14 · The Crossing · A. Marlowe</div></div>
+      <div style="font-size:11px;color:#b9bfcc">SwiftBook</div>
+    </div>
+    <div class="bar" style="margin-top:12px"><i style="width:38%;background:#F2994A"></i></div>
+    <div class="wctrl">
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg><small>30</small></div>
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></div>
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></div>
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></div>
+      <div class="ctrl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg><small>30</small></div>
+    </div>
+  </div>
+  <div class="qslabel">Lock screen and notification use the same controls</div>
+</div></div>
+<div class="cap">5 · Now playing / Quick Settings</div>
+<div class="note">Android draws this panel itself; SwiftBook fills it with cover, chapter, book progress, and skip buttons that use your intervals.</div>
+</div>
+
+</div>
+
+<script>
+  const screens = () => document.querySelectorAll('.themed, .themed-w');
+  let style = 'sb', mode = 'dark';
+  function apply() {
+    screens().forEach(s => {
+      s.classList.remove('sb','m3','dark','light');
+      s.classList.add(style, mode);
+    });
+    document.querySelectorAll('[data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === style));
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  }
+  document.querySelectorAll('[data-style]').forEach(b => b.onclick = () => { style = b.dataset.style; apply(); });
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; apply(); });
+  document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
+    document.documentElement.style.setProperty('--accent', b.dataset.acc);
+    document.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x.dataset.acc === b.dataset.acc));
+  });
+  document.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => {
+    const sheet = b.closest('.screen').querySelector('#' + b.dataset.sheet);
+    sheet.classList.toggle('show');
+  });
+  document.querySelectorAll('.sheet .grab').forEach(g => g.onclick = () => g.parentElement.classList.remove('show'));
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+    document.getElementById(b.dataset.go).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  });
+  document.querySelectorAll('.tog').forEach(t => t.onclick = () => t.classList.toggle('on'));
+  apply();
+</script>
+</body>
+</html>
