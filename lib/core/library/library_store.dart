@@ -31,13 +31,13 @@ class BookEdits {
       [title, author, narrator, series, seriesIndex, coverPath].every((v) => v == null || v.trim().isEmpty);
 
   Map<String, String> toJson() => {
-        'title': ?title,
-        'author': ?author,
-        'narrator': ?narrator,
-        'series': ?series,
-        'seriesIndex': ?seriesIndex,
-        'coverPath': ?coverPath,
-      };
+    'title': ?title,
+    'author': ?author,
+    'narrator': ?narrator,
+    'series': ?series,
+    'seriesIndex': ?seriesIndex,
+    'coverPath': ?coverPath,
+  };
 
   factory BookEdits.fromJson(Map<String, dynamic> m) {
     String? g(String k) => m[k] is String ? m[k] as String : null;
@@ -273,8 +273,22 @@ class LibraryStore {
             'INSERT INTO books (fingerprint, root, path, title, author, narrator, series, series_index, '
             'description, year, duration_ms, cover_path, embedded_cover_file, added_at) '
             'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-            [d.fingerprint, root, d.path, d.title, d.author, d.narrator, d.series, d.seriesIndex,
-             d.description, d.year, d.duration.inMilliseconds, d.coverPath, d.embeddedCoverFile, at],
+            [
+              d.fingerprint,
+              root,
+              d.path,
+              d.title,
+              d.author,
+              d.narrator,
+              d.series,
+              d.seriesIndex,
+              d.description,
+              d.year,
+              d.duration.inMilliseconds,
+              d.coverPath,
+              d.embeddedCoverFile,
+              at,
+            ],
           );
           final newId = _db.lastInsertRowId;
           _writeFilesAndChapters(newId, d);
@@ -285,15 +299,30 @@ class LibraryStore {
             'UPDATE books SET fingerprint=?, root=?, path=?, title=?, author=?, narrator=?, series=?, '
             'series_index=?, description=?, year=?, duration_ms=?, cover_path=?, embedded_cover_file=?, '
             'missing=0 WHERE id=?',
-            [d.fingerprint, root, d.path, d.title, d.author, d.narrator, d.series, d.seriesIndex,
-             d.description, d.year, d.duration.inMilliseconds, d.coverPath, d.embeddedCoverFile, id],
+            [
+              d.fingerprint,
+              root,
+              d.path,
+              d.title,
+              d.author,
+              d.narrator,
+              d.series,
+              d.seriesIndex,
+              d.description,
+              d.year,
+              d.duration.inMilliseconds,
+              d.coverPath,
+              d.embeddedCoverFile,
+              id,
+            ],
           );
           _writeFilesAndChapters(id, d);
           seen.add(id);
           result.updated++;
         }
       }
-      final gone = _db.select('SELECT id FROM books WHERE root = ? AND missing = 0', [root])
+      final gone = _db
+          .select('SELECT id FROM books WHERE root = ? AND missing = 0', [root])
           .map((r) => r['id'] as int)
           .where((id) => !seen.contains(id))
           .toList();
@@ -327,7 +356,8 @@ class LibraryStore {
     }
     fs.close();
     final cs = _db.prepare(
-        'INSERT INTO chapters (book_id, idx, title, start_ms, file_index, start_in_file_ms) VALUES (?,?,?,?,?,?)');
+      'INSERT INTO chapters (book_id, idx, title, start_ms, file_index, start_in_file_ms) VALUES (?,?,?,?,?,?)',
+    );
     for (var i = 0; i < d.chapters.length; i++) {
       final c = d.chapters[i];
       cs.execute([id, i, c.title, c.start.inMilliseconds, c.fileIndex, c.startInFile.inMilliseconds]);
@@ -349,7 +379,9 @@ class LibraryStore {
 
   /// Books that have been played, most recent first.
   List<Book> recentlyPlayed() => _books(
-      'WHERE missing = 0 AND hidden = 0 AND last_played_at IS NOT NULL', 'ORDER BY last_played_at DESC, id DESC');
+    'WHERE missing = 0 AND hidden = 0 AND last_played_at IS NOT NULL',
+    'ORDER BY last_played_at DESC, id DESC',
+  );
 
   Book? book(int id) => _books('WHERE id = $id', '').firstOrNull;
 
@@ -423,8 +455,10 @@ class LibraryStore {
   }
 
   void setFinished(int bookId, bool finished, {DateTime? at}) {
-    _db.execute('UPDATE books SET finished_at = ? WHERE id = ?',
-        [finished ? (at ?? DateTime.now()).millisecondsSinceEpoch : null, bookId]);
+    _db.execute('UPDATE books SET finished_at = ? WHERE id = ?', [
+      finished ? (at ?? DateTime.now()).millisecondsSinceEpoch : null,
+      bookId,
+    ]);
   }
 
   /// Hidden books leave the library but keep everything; rescans keep them hidden.
@@ -444,8 +478,13 @@ class LibraryStore {
 
   // ------------------------------------------------------------ bookmarks
 
-  int addBookmark(int bookId,
-      {required int fileIndex, required Duration positionInFile, String note = '', DateTime? at}) {
+  int addBookmark(
+    int bookId, {
+    required int fileIndex,
+    required Duration positionInFile,
+    String note = '',
+    DateTime? at,
+  }) {
     final b = book(bookId);
     if (b == null || b.files.isEmpty) return -1;
     final idx = fileIndex.clamp(0, b.files.length - 1);
@@ -458,8 +497,15 @@ class LibraryStore {
     _db.execute(
       'INSERT INTO bookmarks (book_id, file_key, file_index, position_in_file_ms, position_ms, note, created_at) '
       'VALUES (?,?,?,?,?,?,?)',
-      [bookId, key, idx, positionInFile.inMilliseconds, _bookPosition(b, idx, positionInFile).inMilliseconds,
-       note, (at ?? DateTime.now()).millisecondsSinceEpoch],
+      [
+        bookId,
+        key,
+        idx,
+        positionInFile.inMilliseconds,
+        _bookPosition(b, idx, positionInFile).inMilliseconds,
+        note,
+        (at ?? DateTime.now()).millisecondsSinceEpoch,
+      ],
     );
     return _db.lastInsertRowId;
   }
@@ -471,24 +517,40 @@ class LibraryStore {
     final out = [
       for (final r in _db.select('SELECT * FROM bookmarks WHERE book_id = ?', [bookId]))
         () {
-          final (idx, inFile) = _resolve(b, r['file_key'] as String, r['file_index'] as int,
-              Duration(milliseconds: r['position_in_file_ms'] as int), Duration(milliseconds: r['position_ms'] as int));
-          return Bookmark(r['id'] as int, idx, inFile, _bookPosition(b, idx, inFile), r['note'] as String,
-              DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int));
+          final (idx, inFile) = _resolve(
+            b,
+            r['file_key'] as String,
+            r['file_index'] as int,
+            Duration(milliseconds: r['position_in_file_ms'] as int),
+            Duration(milliseconds: r['position_ms'] as int),
+          );
+          return Bookmark(
+            r['id'] as int,
+            idx,
+            inFile,
+            _bookPosition(b, idx, inFile),
+            r['note'] as String,
+            DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int),
+          );
         }(),
     ]..sort((a, c) => a.position.compareTo(c.position));
     return out;
   }
 
-  void updateBookmarkNote(int id, String note) =>
-      _db.execute('UPDATE bookmarks SET note = ? WHERE id = ?', [note, id]);
+  void updateBookmarkNote(int id, String note) => _db.execute('UPDATE bookmarks SET note = ? WHERE id = ?', [note, id]);
 
   void deleteBookmark(int id) => _db.execute('DELETE FROM bookmarks WHERE id = ?', [id]);
 
   // ------------------------------------------------------------- progress
 
   /// Saves the position. Commits before returning.
-  void saveProgress(int bookId, {required int fileIndex, required Duration positionInFile, SaveReason? reason, DateTime? at}) {
+  void saveProgress(
+    int bookId, {
+    required int fileIndex,
+    required Duration positionInFile,
+    SaveReason? reason,
+    DateTime? at,
+  }) {
     final b = book(bookId);
     if (b == null || b.files.isEmpty) return;
     final idx = fileIndex.clamp(0, b.files.length - 1);
@@ -510,15 +572,20 @@ class LibraryStore {
 
   void _addHistory(int bookId, String key, int idx, int posInFile, int pos, SaveReason reason, int at) {
     final last = _db.select(
-        'SELECT id, file_index, position_in_file_ms FROM history WHERE book_id = ? ORDER BY at DESC, id DESC LIMIT 1',
-        [bookId]).firstOrNull;
+      'SELECT id, file_index, position_in_file_ms FROM history WHERE book_id = ? ORDER BY at DESC, id DESC LIMIT 1',
+      [bookId],
+    ).firstOrNull;
     if (last != null &&
         last['file_index'] == idx &&
         ((last['position_in_file_ms'] as int) - posInFile).abs() <= _mergeWindow.inMilliseconds) {
-      _db.execute(
-        'UPDATE history SET file_key=?, position_in_file_ms=?, position_ms=?, reason=?, at=? WHERE id=?',
-        [key, posInFile, pos, reason.name, at, last['id']],
-      );
+      _db.execute('UPDATE history SET file_key=?, position_in_file_ms=?, position_ms=?, reason=?, at=? WHERE id=?', [
+        key,
+        posInFile,
+        pos,
+        reason.name,
+        at,
+        last['id'],
+      ]);
     } else {
       _db.execute(
         'INSERT INTO history (book_id, file_key, file_index, position_in_file_ms, position_ms, reason, at) '
@@ -540,10 +607,19 @@ class LibraryStore {
     if (r == null) return null;
     final b = book(bookId);
     if (b == null || b.files.isEmpty) return null;
-    final resolved = _resolve(b, r['file_key'] as String, r['file_index'] as int,
-        Duration(milliseconds: r['position_in_file_ms'] as int), Duration(milliseconds: r['position_ms'] as int));
-    return Progress(resolved.$1, resolved.$2, _bookPosition(b, resolved.$1, resolved.$2),
-        DateTime.fromMillisecondsSinceEpoch(r['updated_at'] as int));
+    final resolved = _resolve(
+      b,
+      r['file_key'] as String,
+      r['file_index'] as int,
+      Duration(milliseconds: r['position_in_file_ms'] as int),
+      Duration(milliseconds: r['position_ms'] as int),
+    );
+    return Progress(
+      resolved.$1,
+      resolved.$2,
+      _bookPosition(b, resolved.$1, resolved.$2),
+      DateTime.fromMillisecondsSinceEpoch(r['updated_at'] as int),
+    );
   }
 
   /// Newest first.
@@ -553,10 +629,20 @@ class LibraryStore {
     return [
       for (final r in _db.select('SELECT * FROM history WHERE book_id = ? ORDER BY at DESC, id DESC', [bookId]))
         () {
-          final (idx, inFile) = _resolve(b, r['file_key'] as String, r['file_index'] as int,
-              Duration(milliseconds: r['position_in_file_ms'] as int), Duration(milliseconds: r['position_ms'] as int));
-          return HistoryEntry(idx, inFile, _bookPosition(b, idx, inFile),
-              SaveReason.values.byName(r['reason'] as String), DateTime.fromMillisecondsSinceEpoch(r['at'] as int));
+          final (idx, inFile) = _resolve(
+            b,
+            r['file_key'] as String,
+            r['file_index'] as int,
+            Duration(milliseconds: r['position_in_file_ms'] as int),
+            Duration(milliseconds: r['position_ms'] as int),
+          );
+          return HistoryEntry(
+            idx,
+            inFile,
+            _bookPosition(b, idx, inFile),
+            SaveReason.values.byName(r['reason'] as String),
+            DateTime.fromMillisecondsSinceEpoch(r['at'] as int),
+          );
         }(),
     ];
   }
@@ -569,8 +655,15 @@ class LibraryStore {
         _db.execute(
           'INSERT INTO history (book_id, file_key, file_index, position_in_file_ms, position_ms, reason, at) '
           'VALUES (?,?,?,?,?,?,?)',
-          [bookId, r['file_key'], r['file_index'], r['position_in_file_ms'], r['position_ms'], SaveReason.reset.name,
-           (at ?? DateTime.now()).millisecondsSinceEpoch],
+          [
+            bookId,
+            r['file_key'],
+            r['file_index'],
+            r['position_in_file_ms'],
+            r['position_ms'],
+            SaveReason.reset.name,
+            (at ?? DateTime.now()).millisecondsSinceEpoch,
+          ],
         );
       }
       _db.execute('DELETE FROM progress WHERE book_id = ?', [bookId]);
@@ -612,7 +705,11 @@ class LibraryStore {
         coverPath: r['edit_cover_path'] as String?,
       );
       final hidden = (r['hidden'] as int) != 0;
-      if (progress == null && history.isEmpty && marks.isEmpty && r['finished_at'] == null && !hidden &&
+      if (progress == null &&
+          history.isEmpty &&
+          marks.isEmpty &&
+          r['finished_at'] == null &&
+          !hidden &&
           edits.isEmpty) {
         continue;
       }
@@ -714,8 +811,10 @@ class LibraryStore {
   }
 
   int? _findBook(String fingerprint, String path) {
-    final both = _db.select('SELECT id FROM books WHERE fingerprint = ? AND path = ? ORDER BY missing, id LIMIT 1',
-        [fingerprint, path]).firstOrNull;
+    final both = _db.select('SELECT id FROM books WHERE fingerprint = ? AND path = ? ORDER BY missing, id LIMIT 1', [
+      fingerprint,
+      path,
+    ]).firstOrNull;
     if (both != null) return both['id'] as int;
     for (final (col, key) in [('fingerprint', fingerprint), ('path', path)]) {
       if (key.isEmpty) continue;
@@ -747,23 +846,34 @@ class LibraryStore {
           'VALUES (?,?,?,?,?,?) ON CONFLICT(book_id) DO UPDATE SET file_key=excluded.file_key, '
           'file_index=excluded.file_index, position_in_file_ms=excluded.position_in_file_ms, '
           'position_ms=excluded.position_ms, updated_at=excluded.updated_at',
-          [id, pr['fileKey'], n(pr['fileIndex']) ?? 0, n(pr['positionInFileMs']) ?? 0, n(pr['positionMs']) ?? 0,
-           pr['updatedAt']],
+          [
+            id,
+            pr['fileKey'],
+            n(pr['fileIndex']) ?? 0,
+            n(pr['positionInFileMs']) ?? 0,
+            n(pr['positionMs']) ?? 0,
+            pr['updatedAt'],
+          ],
         );
       }
     }
     final lastPlayed = n(e['lastPlayedAt']);
     if (lastPlayed != null) {
-      _db.execute(
-          'UPDATE books SET last_played_at = MAX(COALESCE(last_played_at, 0), ?) WHERE id = ?', [lastPlayed, id]);
+      _db.execute('UPDATE books SET last_played_at = MAX(COALESCE(last_played_at, 0), ?) WHERE id = ?', [
+        lastPlayed,
+        id,
+      ]);
     }
 
     for (final h in (e['history'] is List ? e['history'] as List : const []).whereType<Map<String, dynamic>>()) {
       final key = t(h['fileKey']), at = n(h['at']), inFile = n(h['positionInFileMs']);
       final reason = SaveReason.values.where((r) => r.name == h['reason']).firstOrNull;
       if (key == null || at == null || inFile == null || reason == null) continue;
-      final exists = _db.select('SELECT 1 FROM history WHERE book_id = ? AND file_key = ? AND position_in_file_ms = ? '
-          'AND at = ?', [id, key, inFile, at]).isNotEmpty;
+      final exists = _db.select(
+        'SELECT 1 FROM history WHERE book_id = ? AND file_key = ? AND position_in_file_ms = ? '
+        'AND at = ?',
+        [id, key, inFile, at],
+      ).isNotEmpty;
       if (!exists) {
         _db.execute(
           'INSERT INTO history (book_id, file_key, file_index, position_in_file_ms, position_ms, reason, at) '
@@ -781,8 +891,11 @@ class LibraryStore {
     for (final m in (e['bookmarks'] is List ? e['bookmarks'] as List : const []).whereType<Map<String, dynamic>>()) {
       final key = t(m['fileKey']), created = n(m['createdAt']), inFile = n(m['positionInFileMs']);
       if (key == null || created == null || inFile == null) continue;
-      final exists = _db.select('SELECT 1 FROM bookmarks WHERE book_id = ? AND file_key = ? AND '
-          'position_in_file_ms = ? AND created_at = ?', [id, key, inFile, created]).isNotEmpty;
+      final exists = _db.select(
+        'SELECT 1 FROM bookmarks WHERE book_id = ? AND file_key = ? AND '
+        'position_in_file_ms = ? AND created_at = ?',
+        [id, key, inFile, created],
+      ).isNotEmpty;
       if (!exists) {
         _db.execute(
           'INSERT INTO bookmarks (book_id, file_key, file_index, position_in_file_ms, position_ms, note, created_at) '
@@ -817,7 +930,10 @@ class LibraryStore {
     var idx = keys.indexOf(key);
     if (idx < 0) {
       final base = p.posix.basename(key);
-      final matches = [for (var i = 0; i < keys.length; i++) if (p.posix.basename(keys[i]) == base) i];
+      final matches = [
+        for (var i = 0; i < keys.length; i++)
+          if (p.posix.basename(keys[i]) == base) i,
+      ];
       if (matches.length == 1) idx = matches.single;
     }
     if (idx >= 0) return (idx, inFile);

@@ -72,22 +72,21 @@ class WidgetSnapshot {
     required bool systemAccent,
     required int skipBackSeconds,
     required int skipForwardSeconds,
-  }) =>
-      WidgetSnapshot._(
-        hasBook: false,
-        title: 'SwiftBook',
-        chapter: 'Pick a book to start listening',
-        progress: 0,
-        elapsed: '',
-        left: '',
-        playing: false,
-        coverPath: '',
-        skipBackSeconds: skipBackSeconds,
-        skipForwardSeconds: skipForwardSeconds,
-        accent: accent,
-        onAccent: onAccent,
-        systemAccent: systemAccent,
-      );
+  }) => WidgetSnapshot._(
+    hasBook: false,
+    title: 'SwiftBook',
+    chapter: 'Pick a book to start listening',
+    progress: 0,
+    elapsed: '',
+    left: '',
+    playing: false,
+    coverPath: '',
+    skipBackSeconds: skipBackSeconds,
+    skipForwardSeconds: skipForwardSeconds,
+    accent: accent,
+    onAccent: onAccent,
+    systemAccent: systemAccent,
+  );
 
   final bool hasBook;
   final String title;
@@ -104,24 +103,25 @@ class WidgetSnapshot {
   final bool systemAccent;
 
   Map<String, Object> toData() => {
-        'sb_has_book': hasBook,
-        'sb_title': title,
-        'sb_chapter': chapter,
-        'sb_progress': progress,
-        'sb_elapsed': elapsed,
-        'sb_left': left,
-        'sb_playing': playing,
-        'sb_cover': coverPath,
-        'sb_skip_back': skipBackSeconds,
-        'sb_skip_forward': skipForwardSeconds,
-        'sb_accent': accent,
-        'sb_on_accent': onAccent,
-        'sb_system_accent': systemAccent,
-      };
+    'sb_has_book': hasBook,
+    'sb_title': title,
+    'sb_chapter': chapter,
+    'sb_progress': progress,
+    'sb_elapsed': elapsed,
+    'sb_left': left,
+    'sb_playing': playing,
+    'sb_cover': coverPath,
+    'sb_skip_back': skipBackSeconds,
+    'sb_skip_forward': skipForwardSeconds,
+    'sb_accent': accent,
+    'sb_on_accent': onAccent,
+    'sb_system_accent': systemAccent,
+  };
 
   WidgetChange changeFrom(WidgetSnapshot? before) {
     if (before == null) return WidgetChange.now;
-    final structural = hasBook != before.hasBook ||
+    final structural =
+        hasBook != before.hasBook ||
         title != before.title ||
         chapter != before.chapter ||
         playing != before.playing ||

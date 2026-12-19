@@ -23,7 +23,10 @@ void main() {
     write('A. Marlowe/The Long Way Home/01.mp3', Id3Builder(version: 4).text('TIT2', 'Opening').build());
     write('A. Marlowe/The Long Way Home/02.mp3', Id3Builder(version: 4).text('TIT2', 'Middle').build());
     write('A. Marlowe/The Long Way Home/cover.jpg', [1, 2, 3]);
-    write('Embers.m4b', mp4File(moovBody: [...mvhd(timescale: 1000, duration: 5000), ...udtaWithMeta(ilstText('©alb', 'Embers'))]));
+    write(
+      'Embers.m4b',
+      mp4File(moovBody: [...mvhd(timescale: 1000, duration: 5000), ...udtaWithMeta(ilstText('©alb', 'Embers'))]),
+    );
     write('notes.txt', [1]);
     write('.hidden/secret.mp3', Id3Builder().build());
 

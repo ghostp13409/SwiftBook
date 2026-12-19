@@ -23,31 +23,40 @@ List<int> ilstCover(List<int> image, {bool png = false}) =>
     box('covr', box('data', [0, 0, 0, png ? 14 : 13, 0, 0, 0, 0, ...image]));
 
 List<int> ilstFreeform(String name, String value) => box('----', [
-      ...fullBox('mean', 0, ascii.encode('com.apple.iTunes')),
-      ...fullBox('name', 0, utf8.encode(name)),
-      ...box('data', [0, 0, 0, 1, 0, 0, 0, 0, ...utf8.encode(value)]),
-    ]);
+  ...fullBox('mean', 0, ascii.encode('com.apple.iTunes')),
+  ...fullBox('name', 0, utf8.encode(name)),
+  ...box('data', [0, 0, 0, 1, 0, 0, 0, 0, ...utf8.encode(value)]),
+]);
 
 List<int> mvhd({required int timescale, required int duration, int version = 0}) => fullBox('mvhd', version, [
-      if (version == 1) ...[..._u64(0), ..._u64(0), ..._u32(timescale), ..._u64(duration)]
-      else ...[..._u32(0), ..._u32(0), ..._u32(timescale), ..._u32(duration)],
-      ...List.filled(80, 0),
-    ]);
+  if (version == 1) ...[
+    ..._u64(0),
+    ..._u64(0),
+    ..._u32(timescale),
+    ..._u64(duration),
+  ] else ...[
+    ..._u32(0),
+    ..._u32(0),
+    ..._u32(timescale),
+    ..._u32(duration),
+  ],
+  ...List.filled(80, 0),
+]);
 
 /// Nero chapter list: [(start in 100ns units, title)].
 List<int> chpl(List<(int, String)> chapters) => fullBox('chpl', 1, [
-      0, 0, 0, 0, // reserved
-      chapters.length,
-      for (final (start, title) in chapters) ...[..._u64(start), utf8.encode(title).length, ...utf8.encode(title)],
-    ]);
+  0, 0, 0, 0, // reserved
+  chapters.length,
+  for (final (start, title) in chapters) ...[..._u64(start), utf8.encode(title).length, ...utf8.encode(title)],
+]);
 
 List<int> udtaWithMeta(List<int> ilstItems, {List<int> extra = const []}) => box('udta', [
-      ...fullBox('meta', 0, [
-        ...fullBox('hdlr', 0, [0, 0, 0, 0, ...ascii.encode('mdir'), ...List.filled(12, 0), 0]),
-        ...box('ilst', ilstItems),
-      ]),
-      ...extra,
-    ]);
+  ...fullBox('meta', 0, [
+    ...fullBox('hdlr', 0, [0, 0, 0, 0, ...ascii.encode('mdir'), ...List.filled(12, 0), 0]),
+    ...box('ilst', ilstItems),
+  ]),
+  ...extra,
+]);
 
 List<int> ftyp() => box('ftyp', [...ascii.encode('M4B '), 0, 0, 0, 0, ...ascii.encode('isomM4B ')]);
 
@@ -68,7 +77,11 @@ Uint8List mp4WithChapterTrack(
   // mdat payload: each sample is u16 length + text + 'encd' atom.
   final samples = <List<int>>[
     for (final (_, title) in chapters)
-      [..._u16(utf8.encode(title).length), ...utf8.encode(title), ...box('encd', [0, 0, 1, 0])],
+      [
+        ..._u16(utf8.encode(title).length),
+        ...utf8.encode(title),
+        ...box('encd', [0, 0, 1, 0]),
+      ],
   ];
   final total = chapters.fold<int>(0, (a, c) => a + c.$1);
 
@@ -92,12 +105,18 @@ Uint8List mp4WithChapterTrack(
       ...box('mdia', [
         ...fullBox('mdhd', 0, [..._u32(0), ..._u32(0), ..._u32(1000), ..._u32(total), 0, 0, 0, 0]),
         ...fullBox('hdlr', 0, [0, 0, 0, 0, ...ascii.encode('text'), ...List.filled(12, 0), 0]),
-        ...box('minf', box('stbl', [
-          ...fullBox('stts', 0, [..._u32(chapters.length), for (final c in chapters) ...[..._u32(1), ..._u32(c.$1)]]),
-          ...fullBox('stsc', 0, [..._u32(1), ..._u32(1), ..._u32(1), ..._u32(1)]),
-          ...fullBox('stsz', 0, [..._u32(0), ..._u32(samples.length), for (final s in samples) ..._u32(s.length)]),
-          ...fullBox('stco', 0, [..._u32(offsets.length), for (final o in offsets) ..._u32(o)]),
-        ])),
+        ...box(
+          'minf',
+          box('stbl', [
+            ...fullBox('stts', 0, [
+              ..._u32(chapters.length),
+              for (final c in chapters) ...[..._u32(1), ..._u32(c.$1)],
+            ]),
+            ...fullBox('stsc', 0, [..._u32(1), ..._u32(1), ..._u32(1), ..._u32(1)]),
+            ...fullBox('stsz', 0, [..._u32(0), ..._u32(samples.length), for (final s in samples) ..._u32(s.length)]),
+            ...fullBox('stco', 0, [..._u32(offsets.length), for (final o in offsets) ..._u32(o)]),
+          ]),
+        ),
       ]),
     ]);
     return [

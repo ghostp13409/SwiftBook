@@ -28,7 +28,9 @@ void main() {
   tearDown(() => store.close());
 
   test('a scan adds books with their files and chapters', () {
-    final r = store.syncScan(root, [draft('A', [('1.mp3', 10, 100), ('2.mp3', 20, 200)])]);
+    final r = store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 100), ('2.mp3', 20, 200)]),
+    ]);
     expect(r.added, 1);
     final b = store.books().single;
     expect(b.title, 'A');
@@ -38,15 +40,21 @@ void main() {
   });
 
   test('rescanning the same files keeps the same book and id', () {
-    store.syncScan(root, [draft('A', [('1.mp3', 10, 100)])]);
+    store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 100)]),
+    ]);
     final id = store.books().single.id;
-    final r = store.syncScan(root, [draft('A', [('1.mp3', 10, 100)])]);
+    final r = store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 100)]),
+    ]);
     expect(r.added, 0);
     expect(store.books().single.id, id);
   });
 
   test('saves and reads back the position', () {
-    store.syncScan(root, [draft('A', [('1.mp3', 10, 100), ('2.mp3', 20, 200)])]);
+    store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 100), ('2.mp3', 20, 200)]),
+    ]);
     final id = store.books().single.id;
     store.saveProgress(id, fileIndex: 1, positionInFile: const Duration(seconds: 42));
     final p = store.progress(id)!;
@@ -56,7 +64,9 @@ void main() {
   });
 
   test('a moved folder keeps its id and progress', () {
-    store.syncScan(root, [draft('Old', [('1.mp3', 10, 100)])]);
+    store.syncScan(root, [
+      draft('Old', [('1.mp3', 10, 100)]),
+    ]);
     final id = store.books().single.id;
     store.saveProgress(id, fileIndex: 0, positionInFile: const Duration(seconds: 30));
 
@@ -69,12 +79,16 @@ void main() {
   });
 
   test('changed files in the same folder keep the book, and progress follows the file name', () {
-    store.syncScan(root, [draft('A', [('1.mp3', 10, 100), ('2.mp3', 20, 200)])]);
+    store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 100), ('2.mp3', 20, 200)]),
+    ]);
     final id = store.books().single.id;
     store.saveProgress(id, fileIndex: 1, positionInFile: const Duration(seconds: 50));
 
     // A new first file appears; "2.mp3" is now the third file.
-    store.syncScan(root, [draft('A', [('0.mp3', 5, 60), ('1.mp3', 10, 100), ('2.mp3', 20, 200)])]);
+    store.syncScan(root, [
+      draft('A', [('0.mp3', 5, 60), ('1.mp3', 10, 100), ('2.mp3', 20, 200)]),
+    ]);
     expect(store.books().single.id, id);
     final p = store.progress(id)!;
     expect(p.fileIndex, 2);
@@ -83,22 +97,32 @@ void main() {
   });
 
   test('a book missing from a scan is kept with its progress and comes back with the same id', () {
-    store.syncScan(root, [draft('A', [('1.mp3', 10, 100)]), draft('B', [('1.mp3', 11, 100)])]);
+    store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 100)]),
+      draft('B', [('1.mp3', 11, 100)]),
+    ]);
     final a = store.books().firstWhere((b) => b.title == 'A').id;
     store.saveProgress(a, fileIndex: 0, positionInFile: const Duration(seconds: 9));
 
-    final r = store.syncScan(root, [draft('B', [('1.mp3', 11, 100)])]);
+    final r = store.syncScan(root, [
+      draft('B', [('1.mp3', 11, 100)]),
+    ]);
     expect(r.missing, 1);
     expect(store.books().map((b) => b.title), ['B']);
     expect(store.books(includeMissing: true), hasLength(2));
 
-    store.syncScan(root, [draft('A', [('1.mp3', 10, 100)]), draft('B', [('1.mp3', 11, 100)])]);
+    store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 100)]),
+      draft('B', [('1.mp3', 11, 100)]),
+    ]);
     expect(store.books().firstWhere((b) => b.title == 'A').id, a);
     expect(store.progress(a)!.positionInFile, const Duration(seconds: 9));
   });
 
   test('scanning one root does not hide books from another root', () {
-    store.syncScan(root, [draft('A', [('1.mp3', 10, 100)])]);
+    store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 100)]),
+    ]);
     final other = draft('X', [('x.mp3', 99, 100)])
       ..path = '/sdcard/Other/X'
       ..files = [BookFile('/sdcard/Other/X/x.mp3', 99, const Duration(seconds: 100))];
@@ -109,7 +133,9 @@ void main() {
   group('position history', () {
     late int id;
     setUp(() {
-      store.syncScan(root, [draft('A', [('1.mp3', 10, 100000)])]);
+      store.syncScan(root, [
+        draft('A', [('1.mp3', 10, 100000)]),
+      ]);
       id = store.books().single.id;
     });
 
@@ -144,7 +170,9 @@ void main() {
   });
 
   test('reset clears the position but leaves a history entry to undo it', () {
-    store.syncScan(root, [draft('A', [('1.mp3', 10, 1000)])]);
+    store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 1000)]),
+    ]);
     final id = store.books().single.id;
     store.saveProgress(id, fileIndex: 0, positionInFile: const Duration(seconds: 500));
     store.resetProgress(id);
@@ -153,7 +181,9 @@ void main() {
   });
 
   test('mark finished and unfinished', () {
-    store.syncScan(root, [draft('A', [('1.mp3', 10, 1000)])]);
+    store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 1000)]),
+    ]);
     final id = store.books().single.id;
     store.setFinished(id, true);
     expect(store.books().single.finishedAt, isNotNull);
@@ -166,7 +196,9 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     final path = '${dir.path}/library.db';
     var s1 = LibraryStore.open(path);
-    s1.syncScan(root, [draft('A', [('1.mp3', 10, 40000)])]);
+    s1.syncScan(root, [
+      draft('A', [('1.mp3', 10, 40000)]),
+    ]);
     final id = s1.books().single.id;
     s1.saveProgress(id, fileIndex: 0, positionInFile: const Duration(hours: 10, minutes: 3));
     s1.close();
@@ -177,7 +209,10 @@ void main() {
   });
 
   test('last played order puts the most recent book first', () {
-    store.syncScan(root, [draft('A', [('1.mp3', 10, 100)]), draft('B', [('1.mp3', 11, 100)])]);
+    store.syncScan(root, [
+      draft('A', [('1.mp3', 10, 100)]),
+      draft('B', [('1.mp3', 11, 100)]),
+    ]);
     final ids = {for (final b in store.books()) b.title: b.id};
     store.saveProgress(ids['A']!, fileIndex: 0, positionInFile: Duration.zero, at: DateTime(2026, 1, 1));
     store.saveProgress(ids['B']!, fileIndex: 0, positionInFile: Duration.zero, at: DateTime(2026, 1, 2));

@@ -14,12 +14,14 @@ void main() {
   });
 
   test('reads title, author, album and narrator from v2.4 text frames', () async {
-    final tags = await read(Id3Builder(version: 4)
-        .text('TIT2', 'Chapter 1')
-        .text('TALB', 'The Long Way Home')
-        .text('TPE1', 'A. Marlowe')
-        .text('TCOM', 'S. Patel')
-        .text('TDRC', '2021'));
+    final tags = await read(
+      Id3Builder(version: 4)
+          .text('TIT2', 'Chapter 1')
+          .text('TALB', 'The Long Way Home')
+          .text('TPE1', 'A. Marlowe')
+          .text('TCOM', 'S. Patel')
+          .text('TDRC', '2021'),
+    );
     expect(tags!.title, 'Chapter 1');
     expect(tags.album, 'The Long Way Home');
     expect(tags.artist, 'A. Marlowe');
@@ -40,10 +42,9 @@ void main() {
   });
 
   test('reads narrator and series from TXXX frames', () async {
-    final tags = await read(Id3Builder(version: 4)
-        .txxx('NARRATOR', 'S. Patel')
-        .txxx('SERIES', 'Ashfall')
-        .txxx('SERIES-PART', '2'));
+    final tags = await read(
+      Id3Builder(version: 4).txxx('NARRATOR', 'S. Patel').txxx('SERIES', 'Ashfall').txxx('SERIES-PART', '2'),
+    );
     expect(tags!.narrator, 'S. Patel');
     expect(tags.series, 'Ashfall');
     expect(tags.seriesIndex, '2');
@@ -61,19 +62,16 @@ void main() {
   });
 
   test('reads CHAP chapters in table-of-contents order', () async {
-    final tags = await read(Id3Builder(version: 4)
-        .chapter('ch1', 60000, 120000, 'Two')
-        .chapter('ch0', 0, 60000, 'One')
-        .toc(['ch0', 'ch1']));
+    final tags = await read(
+      Id3Builder(version: 4).chapter('ch1', 60000, 120000, 'Two').chapter('ch0', 0, 60000, 'One').toc(['ch0', 'ch1']),
+    );
     expect(tags!.chapters.map((c) => c.title), ['One', 'Two']);
     expect(tags.chapters[1].start, const Duration(minutes: 1));
     expect(tags.chapters[1].end, const Duration(minutes: 2));
   });
 
   test('sorts CHAP chapters by start time when there is no table of contents', () async {
-    final tags = await read(Id3Builder(version: 3)
-        .chapter('b', 5000, 9000, 'Second')
-        .chapter('a', 0, 5000, 'First'));
+    final tags = await read(Id3Builder(version: 3).chapter('b', 5000, 9000, 'Second').chapter('a', 0, 5000, 'First'));
     expect(tags!.chapters.map((c) => c.title), ['First', 'Second']);
   });
 

@@ -6,13 +6,13 @@ Duration s(int x) => Duration(seconds: x);
 
 /// Two files of 100 s and 200 s. Chapters: file 1 is one chapter, file 2 has two (at 0 and 120).
 BookTimeline timeline() => BookTimeline(
-      files: [s(100), s(200)],
-      chapters: [
-        BookChapter(title: 'One', start: s(0), fileIndex: 0, startInFile: s(0)),
-        BookChapter(title: 'Two', start: s(100), fileIndex: 1, startInFile: s(0)),
-        BookChapter(title: 'Three', start: s(220), fileIndex: 1, startInFile: s(120)),
-      ],
-    );
+  files: [s(100), s(200)],
+  chapters: [
+    BookChapter(title: 'One', start: s(0), fileIndex: 0, startInFile: s(0)),
+    BookChapter(title: 'Two', start: s(100), fileIndex: 1, startInFile: s(0)),
+    BookChapter(title: 'Three', start: s(220), fileIndex: 1, startInFile: s(120)),
+  ],
+);
 
 void main() {
   test('total duration is the sum of the files', () {

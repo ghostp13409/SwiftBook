@@ -43,24 +43,24 @@ class Settings {
   static const skipChoices = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300];
 
   String toJson() => jsonEncode({
-        'skipBack': skipBack.inSeconds,
-        'skipForward': skipForward.inSeconds,
-        'speed': speed,
-        'rewindOnResume': rewindOnResume.inSeconds,
-        'pauseOnUnplug': pauseOnUnplug,
-        'sleepDefault': sleepDefault.inMinutes,
-        'sleepFadeOut': sleepFadeOut,
-        'sleepShakeToExtend': sleepShakeToExtend,
-        'style': style.name,
-        'themeMode': themeMode.name,
-        'accent': accent,
-        'trueBlack': trueBlack,
-        'wallpaperColors': wallpaperColors,
-        'autoBackup': autoBackup,
-        'layout': layout.name,
-        'roots': roots,
-        'rescanOnStart': rescanOnStart,
-      });
+    'skipBack': skipBack.inSeconds,
+    'skipForward': skipForward.inSeconds,
+    'speed': speed,
+    'rewindOnResume': rewindOnResume.inSeconds,
+    'pauseOnUnplug': pauseOnUnplug,
+    'sleepDefault': sleepDefault.inMinutes,
+    'sleepFadeOut': sleepFadeOut,
+    'sleepShakeToExtend': sleepShakeToExtend,
+    'style': style.name,
+    'themeMode': themeMode.name,
+    'accent': accent,
+    'trueBlack': trueBlack,
+    'wallpaperColors': wallpaperColors,
+    'autoBackup': autoBackup,
+    'layout': layout.name,
+    'roots': roots,
+    'rescanOnStart': rescanOnStart,
+  });
 
   static Settings fromJson(String? text) {
     final s = Settings();

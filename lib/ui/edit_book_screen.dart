@@ -74,28 +74,28 @@ class _EditBookScreenState extends State<EditBookScreen> {
       ..files = b.files;
 
     Widget field(TextEditingController c, String label, String? fromTags, {TextInputType? keyboard}) => Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: TextField(
-            controller: c,
-            keyboardType: keyboard,
-            textCapitalization: TextCapitalization.words,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: label,
-              hintText: fromTags ?? 'Not set',
-              helperText: fromTags == null ? null : 'From the tags: $fromTags',
-              helperMaxLines: 2,
-              border: const OutlineInputBorder(),
-              suffixIcon: c.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Use the tags',
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => setState(c.clear),
-                    ),
-            ),
-          ),
-        );
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextField(
+        controller: c,
+        keyboardType: keyboard,
+        textCapitalization: TextCapitalization.words,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: fromTags ?? 'Not set',
+          helperText: fromTags == null ? null : 'From the tags: $fromTags',
+          helperMaxLines: 2,
+          border: const OutlineInputBorder(),
+          suffixIcon: c.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Use the tags',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => setState(c.clear),
+                ),
+        ),
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -105,38 +105,59 @@ class _EditBookScreenState extends State<EditBookScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          CoverImage(book: preview, size: 110, radius: t.coverRadius),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              FilledButton.tonalIcon(
-                onPressed: _pickCover,
-                icon: const Icon(Icons.image_outlined),
-                label: const Text('Choose cover'),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              CoverImage(book: preview, size: 110, radius: t.coverRadius),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: _pickCover,
+                      icon: const Icon(Icons.image_outlined),
+                      label: const Text('Choose cover'),
+                    ),
+                    if (_cover != null)
+                      TextButton(
+                        onPressed: () => setState(() => _cover = null),
+                        child: const Text('Use the book\'s cover'),
+                      ),
+                  ],
+                ),
               ),
-              if (_cover != null)
-                TextButton(onPressed: () => setState(() => _cover = null), child: const Text('Use the book\'s cover')),
-            ]),
+            ],
           ),
-        ]),
-        const SizedBox(height: 22),
-        field(_title, 'Title', b.scannedTitle),
-        field(_author, 'Author', b.scannedAuthor),
-        field(_narrator, 'Narrator', b.scannedNarrator),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(flex: 3, child: field(_series, 'Series', b.scannedSeries)),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 1,
-            child: field(_index, '#', b.scannedSeriesIndex,
-                keyboard: const TextInputType.numberWithOptions(decimal: true)),
+          const SizedBox(height: 22),
+          field(_title, 'Title', b.scannedTitle),
+          field(_author, 'Author', b.scannedAuthor),
+          field(_narrator, 'Narrator', b.scannedNarrator),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 3, child: field(_series, 'Series', b.scannedSeries)),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 1,
+                child: field(
+                  _index,
+                  '#',
+                  b.scannedSeriesIndex,
+                  keyboard: const TextInputType.numberWithOptions(decimal: true),
+                ),
+              ),
+            ],
           ),
-        ]),
-        Text('Leave a field empty to use what the file\'s tags say. Scanning again never changes what you set here.',
-            style: TextStyle(fontSize: 12.5, color: t.muted, height: 1.4)),
-      ]),
+          Text(
+            'Leave a field empty to use what the file\'s tags say. Scanning again never changes what you set here.',
+            style: TextStyle(fontSize: 12.5, color: t.muted, height: 1.4),
+          ),
+        ],
+      ),
     );
   }
 }

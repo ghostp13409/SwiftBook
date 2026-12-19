@@ -50,7 +50,9 @@ void main() {
     test('a bookmark follows its file when files are added in front', () {
       final id = addBook();
       store.addBookmark(id, fileIndex: 1, positionInFile: const Duration(seconds: 50), note: 'x');
-      store.syncScan(root, [draft('A', [('0.mp3', 5, 60), ('1.mp3', 10 + 65, 100), ('2.mp3', 20, 200)])]);
+      store.syncScan(root, [
+        draft('A', [('0.mp3', 5, 60), ('1.mp3', 10 + 65, 100), ('2.mp3', 20, 200)]),
+      ]);
       final b = store.bookmarks(id).single;
       expect(b.fileIndex, 2);
       expect(b.positionInFile, const Duration(seconds: 50));
@@ -117,10 +119,7 @@ void main() {
       final json = store.exportBackup();
 
       final fresh = LibraryStore.inMemory();
-      fresh.syncScan(root, [
-        bookDraft('A'),
-        bookDraft('B'),
-      ]);
+      fresh.syncScan(root, [bookDraft('A'), bookDraft('B')]);
       final r = fresh.importBackup(json);
       expect(r.matched, 2);
       expect(r.pending, 0);
@@ -190,7 +189,9 @@ void main() {
     final dir = Directory.systemTemp.createTempSync('sb_mig');
     final path = '${dir.path}/library.db';
     var s = LibraryStore.open(path);
-    s.syncScan(root, [draft('A', [('1.mp3', 10, 100)])]);
+    s.syncScan(root, [
+      draft('A', [('1.mp3', 10, 100)]),
+    ]);
     final id = s.books().single.id;
     s.saveProgress(id, fileIndex: 0, positionInFile: const Duration(seconds: 33));
     s.close();
@@ -198,8 +199,15 @@ void main() {
     // Turn it back into a version 1 file.
     final raw = sqlite3.open(path);
     raw.execute('DROP TABLE bookmarks');
-    for (final c in ['hidden', 'edit_title', 'edit_author', 'edit_narrator', 'edit_series', 'edit_series_index',
-      'edit_cover_path']) {
+    for (final c in [
+      'hidden',
+      'edit_title',
+      'edit_author',
+      'edit_narrator',
+      'edit_series',
+      'edit_series_index',
+      'edit_cover_path',
+    ]) {
       raw.execute('ALTER TABLE books DROP COLUMN $c');
     }
     raw.execute('PRAGMA user_version = 1');

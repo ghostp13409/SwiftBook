@@ -3,7 +3,11 @@ import 'dart:math' as math;
 /// Spots a deliberate shake in accelerometer samples (gravity removed):
 /// two jolts above [threshold] within [window], then a [cooldown].
 class ShakeDetector {
-  ShakeDetector({this.threshold = 12, this.window = const Duration(seconds: 1), this.cooldown = const Duration(seconds: 2)});
+  ShakeDetector({
+    this.threshold = 12,
+    this.window = const Duration(seconds: 1),
+    this.cooldown = const Duration(seconds: 2),
+  });
 
   final double threshold; // m/s²
   final Duration window;

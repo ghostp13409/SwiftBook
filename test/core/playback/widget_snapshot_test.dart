@@ -10,22 +10,21 @@ WidgetSnapshot snap({
   double speed = 1.0,
   bool playing = true,
   String cover = '/c/1.img',
-}) =>
-    WidgetSnapshot.book(
-      title: title,
-      chapterIndex: chapter,
-      chapterTitle: chapterTitle,
-      position: position,
-      total: total,
-      speed: speed,
-      playing: playing,
-      coverPath: cover,
-      skipBackSeconds: 30,
-      skipForwardSeconds: 15,
-      accent: 0xFFF2994A,
-      onAccent: 0xFF1A1A1A,
-      systemAccent: false,
-    );
+}) => WidgetSnapshot.book(
+  title: title,
+  chapterIndex: chapter,
+  chapterTitle: chapterTitle,
+  position: position,
+  total: total,
+  speed: speed,
+  playing: playing,
+  coverPath: cover,
+  skipBackSeconds: 30,
+  skipForwardSeconds: 15,
+  accent: 0xFFF2994A,
+  onAccent: 0xFF1A1A1A,
+  systemAccent: false,
+);
 
 void main() {
   test('shows the chapter line, progress and times like the mockup', () {
@@ -52,8 +51,13 @@ void main() {
   });
 
   test('empty state when no book is open', () {
-    final d = WidgetSnapshot.empty(accent: 1, onAccent: 2, systemAccent: true, skipBackSeconds: 10, skipForwardSeconds: 30)
-        .toData();
+    final d = WidgetSnapshot.empty(
+      accent: 1,
+      onAccent: 2,
+      systemAccent: true,
+      skipBackSeconds: 10,
+      skipForwardSeconds: 30,
+    ).toData();
     expect(d['sb_has_book'], false);
     expect(d['sb_title'], 'SwiftBook');
     expect(d['sb_chapter'], 'Pick a book to start listening');
@@ -63,8 +67,13 @@ void main() {
   });
 
   test('values are never null, so the widget can always read them', () {
-    final d = WidgetSnapshot.empty(accent: 1, onAccent: 2, systemAccent: false, skipBackSeconds: 10, skipForwardSeconds: 30)
-        .toData();
+    final d = WidgetSnapshot.empty(
+      accent: 1,
+      onAccent: 2,
+      systemAccent: false,
+      skipBackSeconds: 10,
+      skipForwardSeconds: 30,
+    ).toData();
     expect(d.values.every((v) => v is String || v is int || v is bool), isTrue);
   });
 

@@ -128,17 +128,24 @@ ThemeData buildTheme(Settings s, Brightness brightness, {ColorScheme? dynamicSch
       headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3),
       titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
     ),
-    cardTheme: CardThemeData(color: surface, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+    cardTheme: CardThemeData(
+      color: surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: surface,
       indicatorColor: Colors.transparent,
       iconTheme: WidgetStateProperty.resolveWith(
-          (st) => IconThemeData(color: st.contains(WidgetState.selected) ? accent : muted)),
-      labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(
-            fontSize: 12,
-            color: st.contains(WidgetState.selected) ? accent : muted,
-            fontWeight: st.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
-          )),
+        (st) => IconThemeData(color: st.contains(WidgetState.selected) ? accent : muted),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (st) => TextStyle(
+          fontSize: 12,
+          color: st.contains(WidgetState.selected) ? accent : muted,
+          fontWeight: st.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
+        ),
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: surface,

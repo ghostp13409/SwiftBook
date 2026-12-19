@@ -18,21 +18,28 @@ void main() {
     });
 
     test('reads Vorbis comments including narrator and series', () async {
-      final f = flacFile(sampleRate: 44100, totalSamples: 44100, blocks: [
-        (4, vorbisComments([
-          'TITLE=Quiet Rivers',
-          'ALBUM=Quiet Rivers',
-          'ARTIST=L. Haddad',
-          'ALBUMARTIST=L. Haddad',
-          'NARRATOR=M. Ruiz',
-          'SERIES=Rivers',
-          'SERIES-PART=1',
-          'DATE=2020-03-02',
-          'TRACKNUMBER=4/10',
-          'DISCNUMBER=1',
-          'description=Calm.',
-        ])),
-      ]);
+      final f = flacFile(
+        sampleRate: 44100,
+        totalSamples: 44100,
+        blocks: [
+          (
+            4,
+            vorbisComments([
+              'TITLE=Quiet Rivers',
+              'ALBUM=Quiet Rivers',
+              'ARTIST=L. Haddad',
+              'ALBUMARTIST=L. Haddad',
+              'NARRATOR=M. Ruiz',
+              'SERIES=Rivers',
+              'SERIES-PART=1',
+              'DATE=2020-03-02',
+              'TRACKNUMBER=4/10',
+              'DISCNUMBER=1',
+              'description=Calm.',
+            ]),
+          ),
+        ],
+      );
       final t = (await readFlac(MemoryByteSource(f)))!;
       expect(t.title, 'Quiet Rivers');
       expect(t.album, 'Quiet Rivers');
@@ -48,21 +55,34 @@ void main() {
     });
 
     test('reads the PICTURE block as the cover', () async {
-      final f = flacFile(sampleRate: 8000, totalSamples: 8000, blocks: [(6, flacPicture([5, 6, 7], mime: 'image/png'))]);
+      final f = flacFile(
+        sampleRate: 8000,
+        totalSamples: 8000,
+        blocks: [
+          (6, flacPicture([5, 6, 7], mime: 'image/png')),
+        ],
+      );
       final t = (await readFlac(MemoryByteSource(f)))!;
       expect(t.cover, [5, 6, 7]);
       expect(t.coverMime, 'image/png');
     });
 
     test('reads CHAPTERxxx chapters', () async {
-      final f = flacFile(sampleRate: 1000, totalSamples: 1000 * 600, blocks: [
-        (4, vorbisComments([
-          'CHAPTER001=00:00:00.000',
-          'CHAPTER001NAME=Start',
-          'CHAPTER002=00:05:30.500',
-          'CHAPTER002NAME=Later',
-        ])),
-      ]);
+      final f = flacFile(
+        sampleRate: 1000,
+        totalSamples: 1000 * 600,
+        blocks: [
+          (
+            4,
+            vorbisComments([
+              'CHAPTER001=00:00:00.000',
+              'CHAPTER001NAME=Start',
+              'CHAPTER002=00:05:30.500',
+              'CHAPTER002NAME=Later',
+            ]),
+          ),
+        ],
+      );
       final ch = (await readFlac(MemoryByteSource(f)))!.chapters;
       expect(ch.map((c) => c.title), ['Start', 'Later']);
       expect(ch[1].start, const Duration(minutes: 5, seconds: 30, milliseconds: 500));
@@ -97,11 +117,15 @@ void main() {
 
     test('reads Vorbis tags when the comment packet spans several pages', () async {
       final long = 'x' * 900;
-      final f = oggFile([
-        vorbisIdHeader(22050),
-        vorbisCommentHeader(['TITLE=Orbit Theory', 'DESCRIPTION=$long']),
-        List.filled(10, 0),
-      ], lastGranule: 22050 * 30, pageMax: 255);
+      final f = oggFile(
+        [
+          vorbisIdHeader(22050),
+          vorbisCommentHeader(['TITLE=Orbit Theory', 'DESCRIPTION=$long']),
+          List.filled(10, 0),
+        ],
+        lastGranule: 22050 * 30,
+        pageMax: 255,
+      );
       final t = (await readOgg(MemoryByteSource(f)))!;
       expect(t.title, 'Orbit Theory');
       expect(t.description, long);
@@ -111,7 +135,9 @@ void main() {
     test('reads METADATA_BLOCK_PICTURE as the cover', () async {
       final f = oggFile([
         opusHead(),
-        opusTags(['METADATA_BLOCK_PICTURE=${pictureBlockBase64([1, 2, 3])}']),
+        opusTags([
+          'METADATA_BLOCK_PICTURE=${pictureBlockBase64([1, 2, 3])}',
+        ]),
       ], lastGranule: 48000);
       expect((await readOgg(MemoryByteSource(f)))!.cover, [1, 2, 3]);
     });

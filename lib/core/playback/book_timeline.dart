@@ -4,9 +4,9 @@ import '../library/book_detector.dart';
 /// chapters, skips. Books without chapter data use their files as chapters.
 class BookTimeline {
   BookTimeline({required List<Duration> files, required List<BookChapter> chapters})
-      : files = List.unmodifiable(files),
-        _starts = _fileStarts(files),
-        chapters = List.unmodifiable(chapters.isNotEmpty ? chapters : _fileChapters(files));
+    : files = List.unmodifiable(files),
+      _starts = _fileStarts(files),
+      chapters = List.unmodifiable(chapters.isNotEmpty ? chapters : _fileChapters(files));
 
   final List<Duration> files;
   final List<BookChapter> chapters;

@@ -75,9 +75,7 @@ Future<AudioTags?> _read(ByteSource src) async {
 
   var chapters = await _chapterTrack(src, tracks);
   if ((chapters == null || chapters.isEmpty) && nero != null) {
-    chapters = [
-      for (final (start, title) in nero) (Duration(microseconds: start ~/ 10), title),
-    ];
+    chapters = [for (final (start, title) in nero) (Duration(microseconds: start ~/ 10), title)];
   }
   if (chapters != null && chapters.isNotEmpty) {
     tags.chapters = [

@@ -43,9 +43,7 @@ class SwiftBookAudioHandler extends BaseAudioHandler with SeekHandler {
     }
     final pos = controller.position - _chapterStart;
     final now = DateTime.now();
-    final expected = _lastPlaying == true
-        ? _lastPos + (now.difference(_lastAt) * (_lastSpeed ?? 1.0))
-        : _lastPos;
+    final expected = _lastPlaying == true ? _lastPos + (now.difference(_lastAt) * (_lastSpeed ?? 1.0)) : _lastPos;
     final jumped = (pos - expected).abs() > const Duration(milliseconds: 1500);
     if (controller.playing != _lastPlaying || controller.speed != _lastSpeed || jumped) {
       _lastPlaying = controller.playing;
@@ -66,45 +64,46 @@ class SwiftBookAudioHandler extends BaseAudioHandler with SeekHandler {
       length = end - start;
     }
     final art = await covers.coverFile(book);
-    final subtitle = [
-      ?chapterTitle,
-      if (book.author != null) book.author!,
-    ].join(' · ');
-    mediaItem.add(MediaItem(
-      id: '${book.id}',
-      title: book.title,
-      artist: subtitle,
-      album: book.title,
-      duration: length,
-      artUri: art == null ? null : Uri.file(art),
-      displayTitle: book.title,
-      displaySubtitle: subtitle,
-    ));
+    final subtitle = [?chapterTitle, if (book.author != null) book.author!].join(' · ');
+    mediaItem.add(
+      MediaItem(
+        id: '${book.id}',
+        title: book.title,
+        artist: subtitle,
+        album: book.title,
+        duration: length,
+        artUri: art == null ? null : Uri.file(art),
+        displayTitle: book.title,
+        displaySubtitle: subtitle,
+      ),
+    );
     _pushState(controller.position - _chapterStart);
   }
 
   void _pushState(Duration pos) {
     final playing = controller.playing;
-    playbackState.add(playbackState.value.copyWith(
-      controls: [
-        MediaControl.skipToPrevious,
-        MediaControl.rewind,
-        if (playing) MediaControl.pause else MediaControl.play,
-        MediaControl.fastForward,
-        MediaControl.skipToNext,
-      ],
-      systemActions: const {
-        MediaAction.seek,
-        MediaAction.seekForward,
-        MediaAction.seekBackward,
-        MediaAction.setSpeed,
-      },
-      androidCompactActionIndices: const [1, 2, 3],
-      processingState: AudioProcessingState.ready,
-      playing: playing,
-      updatePosition: pos < Duration.zero ? Duration.zero : pos,
-      speed: controller.speed,
-    ));
+    playbackState.add(
+      playbackState.value.copyWith(
+        controls: [
+          MediaControl.skipToPrevious,
+          MediaControl.rewind,
+          if (playing) MediaControl.pause else MediaControl.play,
+          MediaControl.fastForward,
+          MediaControl.skipToNext,
+        ],
+        systemActions: const {
+          MediaAction.seek,
+          MediaAction.seekForward,
+          MediaAction.seekBackward,
+          MediaAction.setSpeed,
+        },
+        androidCompactActionIndices: const [1, 2, 3],
+        processingState: AudioProcessingState.ready,
+        playing: playing,
+        updatePosition: pos < Duration.zero ? Duration.zero : pos,
+        speed: controller.speed,
+      ),
+    );
   }
 
   @override

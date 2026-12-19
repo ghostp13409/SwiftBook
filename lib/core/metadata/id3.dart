@@ -120,9 +120,19 @@ class _FrameReader {
 }
 
 const _v22 = {
-  'TT2': 'TIT2', 'TAL': 'TALB', 'TP1': 'TPE1', 'TP2': 'TPE2', 'TCM': 'TCOM',
-  'TYE': 'TYER', 'TRK': 'TRCK', 'TPA': 'TPOS', 'COM': 'COMM', 'TXX': 'TXXX',
-  'TCO': 'TCON', 'PIC': 'APIC', 'TLE': 'TLEN',
+  'TT2': 'TIT2',
+  'TAL': 'TALB',
+  'TP1': 'TPE1',
+  'TP2': 'TPE2',
+  'TCM': 'TCOM',
+  'TYE': 'TYER',
+  'TRK': 'TRCK',
+  'TPA': 'TPOS',
+  'COM': 'COMM',
+  'TXX': 'TXXX',
+  'TCO': 'TCON',
+  'PIC': 'APIC',
+  'TLE': 'TLEN',
 };
 
 /// State for reading one tag.
@@ -190,10 +200,10 @@ class _Ctx {
     final enc = d[0];
     final descEnd = findTerminator(d, 1, enc);
     final key = decodeText(Uint8List.sublistView(d, 1, descEnd), enc).trim().toUpperCase();
-    final value = decodeText(Uint8List.sublistView(d, skipTerminator(descEnd, enc, d.length)), enc)
-        .split('\u0000')
-        .first
-        .trim();
+    final value = decodeText(
+      Uint8List.sublistView(d, skipTerminator(descEnd, enc, d.length)),
+      enc,
+    ).split('\u0000').first.trim();
     if (value.isEmpty) return;
     applyCustomField(tags, key, value);
   }
@@ -279,7 +289,10 @@ class _Ctx {
     if (_chapters.isEmpty) return [];
     final order = _topToc ?? _firstToc;
     if (order != null) {
-      final ordered = [for (final id in order) if (_chapters[id] != null) _chapters[id]!];
+      final ordered = [
+        for (final id in order)
+          if (_chapters[id] != null) _chapters[id]!,
+      ];
       if (ordered.length == _chapters.length) return ordered;
     }
     return _chapters.values.toList()..sort((a, b) => a.start.compareTo(b.start));

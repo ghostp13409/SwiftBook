@@ -21,8 +21,8 @@ class PlaybackController extends ChangeNotifier {
     required this.engine,
     required Settings Function() settings,
     DateTime Function()? clock,
-  })  : _settings = settings, // ignore: prefer_initializing_formals
-        _clock = clock ?? DateTime.now {
+  }) : _settings = settings, // ignore: prefer_initializing_formals
+       _clock = clock ?? DateTime.now {
     _subs.add(engine.events.listen(_onEvent));
     _subs.add(engine.positions.listen((_) => _onPosition()));
   }
@@ -87,8 +87,11 @@ class PlaybackController extends ChangeNotifier {
     _book = b;
     _timeline = BookTimeline(files: [for (final f in b.files) f.duration], chapters: b.chapters);
     final p = store.progress(bookId);
-    await engine.load([for (final f in b.files) f.path],
-        index: p?.fileIndex ?? 0, position: p?.positionInFile ?? Duration.zero);
+    await engine.load(
+      [for (final f in b.files) f.path],
+      index: p?.fileIndex ?? 0,
+      position: p?.positionInFile ?? Duration.zero,
+    );
     _speed = _settings().speed;
     await engine.setSpeed(_speed);
     await engine.setVolume(1.0);

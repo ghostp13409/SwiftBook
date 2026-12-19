@@ -50,8 +50,14 @@ class Id3Builder {
       0,
       ..._u32(startMs),
       ..._u32(endMs),
-      0xFF, 0xFF, 0xFF, 0xFF,
-      0xFF, 0xFF, 0xFF, 0xFF,
+      0xFF,
+      0xFF,
+      0xFF,
+      0xFF,
+      0xFF,
+      0xFF,
+      0xFF,
+      0xFF,
       ...sub,
     ];
     _frames.addAll(_frame('CHAP', body));
@@ -86,12 +92,12 @@ class Id3Builder {
   }
 
   List<int> _frame(String id, List<int> body) => [
-        ...ascii.encode(id),
-        ...(version == 4 ? _syncsafe(body.length) : _u32(body.length)),
-        0,
-        0,
-        ...body,
-      ];
+    ...ascii.encode(id),
+    ...(version == 4 ? _syncsafe(body.length) : _u32(body.length)),
+    0,
+    0,
+    ...body,
+  ];
 
   static List<int> _utf16Bom(String s) {
     final out = <int>[0xFF, 0xFE];

@@ -12,7 +12,16 @@ List<int> be32(int v) => [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v
 
 void main() {
   test('reads an MP3 with ID3 and fills duration from the Xing header', () async {
-    final frame = <int>[0xFF, 0xFB, 0x90, 0x00, ...List.filled(32, 0), ...ascii.encode('Xing'), ...be32(1), ...be32(38282)];
+    final frame = <int>[
+      0xFF,
+      0xFB,
+      0x90,
+      0x00,
+      ...List.filled(32, 0),
+      ...ascii.encode('Xing'),
+      ...be32(1),
+      ...be32(38282),
+    ];
     final bytes = Id3Builder(version: 4).text('TIT2', 'One').build(audio: [...frame, ...List.filled(400, 0)]);
     final t = await readTags(MemoryByteSource(bytes));
     expect(t.title, 'One');
@@ -22,9 +31,18 @@ void main() {
   test('picks the reader from the content, not the file name', () async {
     final m4b = mp4File(moovBody: [...mvhd(timescale: 1000, duration: 2000), ...udtaWithMeta(ilstText('©nam', 'Mp4'))]);
     expect((await readTags(MemoryByteSource(m4b))).title, 'Mp4');
-    final flac = flacFile(sampleRate: 1000, totalSamples: 3000, blocks: [(4, vorbisComments(['TITLE=Flac']))]);
+    final flac = flacFile(
+      sampleRate: 1000,
+      totalSamples: 3000,
+      blocks: [
+        (4, vorbisComments(['TITLE=Flac'])),
+      ],
+    );
     expect((await readTags(MemoryByteSource(flac))).title, 'Flac');
-    final ogg = oggFile([opusHead(), opusTags(['TITLE=Ogg'])], lastGranule: 48000 + 312);
+    final ogg = oggFile([
+      opusHead(),
+      opusTags(['TITLE=Ogg']),
+    ], lastGranule: 48000 + 312);
     expect((await readTags(MemoryByteSource(ogg))).title, 'Ogg');
   });
 

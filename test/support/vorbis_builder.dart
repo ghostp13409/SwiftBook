@@ -6,22 +6,25 @@ List<int> _be32(int v) => [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, 
 
 /// The body of a Vorbis comment block (no framing bit).
 List<int> vorbisComments(List<String> entries) => [
-      ..._le32(6),
-      ...ascii.encode('vendor'),
-      ..._le32(entries.length),
-      for (final e in entries) ...[..._le32(utf8.encode(e).length), ...utf8.encode(e)],
-    ];
+  ..._le32(6),
+  ...ascii.encode('vendor'),
+  ..._le32(entries.length),
+  for (final e in entries) ...[..._le32(utf8.encode(e).length), ...utf8.encode(e)],
+];
 
 /// A FLAC PICTURE block body.
 List<int> flacPicture(List<int> image, {String mime = 'image/jpeg', int type = 3}) => [
-      ..._be32(type),
-      ..._be32(mime.length),
-      ...ascii.encode(mime),
-      ..._be32(0),
-      ..._be32(0), ..._be32(0), ..._be32(0), ..._be32(0),
-      ..._be32(image.length),
-      ...image,
-    ];
+  ..._be32(type),
+  ..._be32(mime.length),
+  ...ascii.encode(mime),
+  ..._be32(0),
+  ..._be32(0),
+  ..._be32(0),
+  ..._be32(0),
+  ..._be32(0),
+  ..._be32(image.length),
+  ...image,
+];
 
 /// A FLAC file: STREAMINFO, then the given (type, body) blocks, then fake frames.
 Uint8List flacFile({required int sampleRate, required int totalSamples, List<(int, List<int>)> blocks = const []}) {
@@ -101,13 +104,29 @@ List<int> _le64(int v) {
   return [for (var i = 0; i < 8; i++) (v >> (8 * i)) & 0xFF];
 }
 
-List<int> opusHead({int preSkip = 312}) =>
-    [...ascii.encode('OpusHead'), 1, 2, preSkip & 0xFF, preSkip >> 8, ..._le32(48000), 0, 0, 0];
+List<int> opusHead({int preSkip = 312}) => [
+  ...ascii.encode('OpusHead'),
+  1,
+  2,
+  preSkip & 0xFF,
+  preSkip >> 8,
+  ..._le32(48000),
+  0,
+  0,
+  0,
+];
 
 List<int> opusTags(List<String> entries) => [...ascii.encode('OpusTags'), ...vorbisComments(entries)];
 
-List<int> vorbisIdHeader(int sampleRate) =>
-    [1, ...ascii.encode('vorbis'), ..._le32(0), 2, ..._le32(sampleRate), ...List.filled(13, 0), 1];
+List<int> vorbisIdHeader(int sampleRate) => [
+  1,
+  ...ascii.encode('vorbis'),
+  ..._le32(0),
+  2,
+  ..._le32(sampleRate),
+  ...List.filled(13, 0),
+  1,
+];
 
 List<int> vorbisCommentHeader(List<String> entries) => [3, ...ascii.encode('vorbis'), ...vorbisComments(entries), 1];
 

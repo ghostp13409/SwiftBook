@@ -12,12 +12,30 @@ List<int> be32(int v) => [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v
 
 List<int> xingFrame(int frames, {bool mono = false, String tag = 'Xing'}) {
   final sideInfo = mono ? 17 : 32;
-  final f = <int>[...header(mono: mono), ...List.filled(sideInfo, 0), ...ascii.encode(tag), ...be32(1), ...be32(frames)];
+  final f = <int>[
+    ...header(mono: mono),
+    ...List.filled(sideInfo, 0),
+    ...ascii.encode(tag),
+    ...be32(1),
+    ...be32(frames),
+  ];
   return [...f, ...List.filled(417 - f.length, 0)];
 }
 
 List<int> vbriFrame(int frames) {
-  final f = <int>[...header(), ...List.filled(32, 0), ...ascii.encode('VBRI'), 0, 1, 0, 0, 0, 50, ...be32(0), ...be32(frames)];
+  final f = <int>[
+    ...header(),
+    ...List.filled(32, 0),
+    ...ascii.encode('VBRI'),
+    0,
+    1,
+    0,
+    0,
+    0,
+    50,
+    ...be32(0),
+    ...be32(frames),
+  ];
   return [...f, ...List.filled(417 - f.length, 0)];
 }
 

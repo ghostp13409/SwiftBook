@@ -46,7 +46,21 @@ Future<AudioTags> _readTags(ByteSource src) async {
 
 /// Audio file extensions SwiftBook looks at while scanning.
 const audioExtensions = {
-  'mp3', 'm4a', 'm4b', 'mp4', 'aac', 'flac', 'ogg', 'oga', 'opus', 'wav', 'wma', 'wv', 'ape', 'mka', 'webm',
+  'mp3',
+  'm4a',
+  'm4b',
+  'mp4',
+  'aac',
+  'flac',
+  'ogg',
+  'oga',
+  'opus',
+  'wav',
+  'wma',
+  'wv',
+  'ape',
+  'mka',
+  'webm',
 };
 
 bool isAudioPath(String path) {

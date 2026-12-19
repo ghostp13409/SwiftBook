@@ -8,24 +8,33 @@ import '../core/playback/audio_engine.dart';
 /// files play as one gapless playlist.
 class JustAudioEngine implements AudioEngine {
   JustAudioEngine() {
-    _subs.add(_player.currentIndexStream.listen((i) {
-      if (i != null && i != _lastIndex) {
-        final first = _lastIndex == null;
-        _lastIndex = i;
-        if (!first) _events.add(const EngineEvent(EngineEventKind.indexChanged));
-      }
-    }));
+    _subs.add(
+      _player.currentIndexStream.listen((i) {
+        if (i != null && i != _lastIndex) {
+          final first = _lastIndex == null;
+          _lastIndex = i;
+          if (!first) _events.add(const EngineEvent(EngineEventKind.indexChanged));
+        }
+      }),
+    );
     _subs.add(_player.playingStream.listen((_) => _events.add(const EngineEvent(EngineEventKind.playingChanged))));
-    _subs.add(_player.processingStateStream.listen((s) {
-      if (s == ProcessingState.completed) {
-        _events.add(const EngineEvent(EngineEventKind.completed));
-        // just_audio stays "playing" at the end; stop so the UI shows paused.
-        _player.pause();
-      }
-    }));
-    _subs.add(_player.playbackEventStream.listen((_) {}, onError: (Object e, StackTrace _) {
-      _events.add(EngineEvent(EngineEventKind.error, e.toString()));
-    }));
+    _subs.add(
+      _player.processingStateStream.listen((s) {
+        if (s == ProcessingState.completed) {
+          _events.add(const EngineEvent(EngineEventKind.completed));
+          // just_audio stays "playing" at the end; stop so the UI shows paused.
+          _player.pause();
+        }
+      }),
+    );
+    _subs.add(
+      _player.playbackEventStream.listen(
+        (_) {},
+        onError: (Object e, StackTrace _) {
+          _events.add(EngineEvent(EngineEventKind.error, e.toString()));
+        },
+      ),
+    );
   }
 
   final _player = AudioPlayer(handleInterruptions: true, handleAudioSessionActivation: true);
@@ -78,9 +87,9 @@ class JustAudioEngine implements AudioEngine {
 
   @override
   Stream<Duration> get positions => _player.createPositionStream(
-        minPeriod: const Duration(milliseconds: 250),
-        maxPeriod: const Duration(milliseconds: 500),
-      );
+    minPeriod: const Duration(milliseconds: 250),
+    maxPeriod: const Duration(milliseconds: 500),
+  );
 
   @override
   Future<void> dispose() async {

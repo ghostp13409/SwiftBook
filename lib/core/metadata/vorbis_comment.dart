@@ -76,9 +76,7 @@ List<(Duration, String)> applyVorbisComments(AudioTags t, Uint8List d) {
   }
 
   final keys = chapterStarts.keys.toList()..sort();
-  return [
-    for (final k in keys) (chapterStarts[k]!, chapterNames[k] ?? ''),
-  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  return [for (final k in keys) (chapterStarts[k]!, chapterNames[k] ?? '')]..sort((a, b) => a.$1.compareTo(b.$1));
 }
 
 /// A FLAC PICTURE block (also used base64-encoded in Ogg comments).
@@ -106,13 +104,13 @@ void applyFlacPicture(AudioTags t, Uint8List d) {
 
 /// Turns chapter starts into chapters with end times.
 List<Chapter> finishChapters(List<(Duration, String)> starts, Duration? total) => [
-      for (var i = 0; i < starts.length; i++)
-        Chapter(
-          title: starts[i].$2.isEmpty ? 'Chapter ${i + 1}' : starts[i].$2,
-          start: starts[i].$1,
-          end: i + 1 < starts.length ? starts[i + 1].$1 : total,
-        ),
-    ];
+  for (var i = 0; i < starts.length; i++)
+    Chapter(
+      title: starts[i].$2.isEmpty ? 'Chapter ${i + 1}' : starts[i].$2,
+      start: starts[i].$1,
+      end: i + 1 < starts.length ? starts[i + 1].$1 : total,
+    ),
+];
 
 Duration? _parseTimestamp(String s) {
   final m = RegExp(r'^(\d+):(\d{1,2}):(\d{1,2})(?:[.,](\d+))?$').firstMatch(s);

@@ -10,21 +10,23 @@ void main() {
   });
 
   test('reads iTunes tags, track numbers and duration', () async {
-    final file = mp4File(moovBody: [
-      ...mvhd(timescale: 1000, duration: 3723000),
-      ...udtaWithMeta([
-        ...ilstText('©nam', 'Embers'),
-        ...ilstText('©alb', 'Embers'),
-        ...ilstText('©ART', 'J. Okafor'),
-        ...ilstText('aART', 'J. Okafor'),
-        ...ilstText('©wrt', 'K. Lee'),
-        ...ilstText('©day', '2019-05-01'),
-        ...ilstText('©gen', 'Fantasy'),
-        ...ilstText('desc', 'Book two.'),
-        ...ilstPair('trkn', 1, 1),
-        ...ilstPair('disk', 2, 3),
-      ]),
-    ]);
+    final file = mp4File(
+      moovBody: [
+        ...mvhd(timescale: 1000, duration: 3723000),
+        ...udtaWithMeta([
+          ...ilstText('©nam', 'Embers'),
+          ...ilstText('©alb', 'Embers'),
+          ...ilstText('©ART', 'J. Okafor'),
+          ...ilstText('aART', 'J. Okafor'),
+          ...ilstText('©wrt', 'K. Lee'),
+          ...ilstText('©day', '2019-05-01'),
+          ...ilstText('©gen', 'Fantasy'),
+          ...ilstText('desc', 'Book two.'),
+          ...ilstPair('trkn', 1, 1),
+          ...ilstPair('disk', 2, 3),
+        ]),
+      ],
+    );
     final t = (await readMp4(MemoryByteSource(file)))!;
     expect(t.title, 'Embers');
     expect(t.album, 'Embers');
@@ -55,15 +57,17 @@ void main() {
   });
 
   test('reads the cover and narrator / series freeform fields', () async {
-    final file = mp4File(moovBody: [
-      ...mvhd(timescale: 1000, duration: 1000),
-      ...udtaWithMeta([
-        ...ilstCover([9, 8, 7], png: true),
-        ...ilstFreeform('NARRATOR', 'S. Patel'),
-        ...ilstFreeform('SERIES', 'Ashfall'),
-        ...ilstFreeform('SERIES-PART', '2'),
-      ]),
-    ]);
+    final file = mp4File(
+      moovBody: [
+        ...mvhd(timescale: 1000, duration: 1000),
+        ...udtaWithMeta([
+          ...ilstCover([9, 8, 7], png: true),
+          ...ilstFreeform('NARRATOR', 'S. Patel'),
+          ...ilstFreeform('SERIES', 'Ashfall'),
+          ...ilstFreeform('SERIES-PART', '2'),
+        ]),
+      ],
+    );
     final t = (await readMp4(MemoryByteSource(file)))!;
     expect(t.cover, [9, 8, 7]);
     expect(t.coverMime, 'image/png');
@@ -73,10 +77,12 @@ void main() {
   });
 
   test('reads Nero chpl chapters with end times from the next chapter', () async {
-    final file = mp4File(moovBody: [
-      ...mvhd(timescale: 1000, duration: 30000),
-      ...udtaWithMeta([], extra: chpl([(0, 'Opening'), (100000000, 'Middle'), (200000000, 'End')])),
-    ]);
+    final file = mp4File(
+      moovBody: [
+        ...mvhd(timescale: 1000, duration: 30000),
+        ...udtaWithMeta([], extra: chpl([(0, 'Opening'), (100000000, 'Middle'), (200000000, 'End')])),
+      ],
+    );
     final ch = (await readMp4(MemoryByteSource(file)))!.chapters;
     expect(ch.map((c) => c.title), ['Opening', 'Middle', 'End']);
     expect(ch[1].start, const Duration(seconds: 10));
