@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/library/library_store.dart';
@@ -114,7 +115,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                '$pct% · ${words(left)} left',
+                                hasChapters ? '' : '$pct% · ${words(left)} left',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(fontSize: 12.5, color: t.muted, fontWeight: FontWeight.w500),
@@ -292,6 +293,47 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       ],
                     ),
                   ),
+                  if (hasChapters) ...[
+                    // The whole book, under the chapter: a bar split by chapter, then its times.
+                    const SizedBox(height: 10),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 28),
+                      child: _BookBar(
+                        chapterStarts: [for (var i = 0; i < tl.chapterCount; i++) tl.chapterBounds(i).$1],
+                        total: tl.total,
+                        position: rStart + shown,
+                        current: ch,
+                        fill: t.accent,
+                        track: scheme.onSurface.withValues(alpha: 0.12),
+                        currentTrack: t.accent.withValues(alpha: 0.28),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 28),
+                      child: Row(
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: clock(rStart + shown),
+                                  style: TextStyle(color: scheme.onSurface),
+                                ),
+                                TextSpan(text: ' / ${clock(tl.total)}'),
+                              ],
+                            ),
+                            style: _timeStyle(t),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '$pct% · ${words(left)} left${c.speed == 1 ? '' : ' at ${_speed(c.speed)}'}',
+                            style: _timeStyle(t),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -871,3 +913,69 @@ Future<void> showSleep(BuildContext context) {
 }
 
 const _sleepMinutes = [5, 10, 15, 20, 30, 45, 60, 90];
+
+/// The whole book as one thin bar, split into chapters: played part filled,
+/// the current chapter's track tinted.
+class _BookBar extends StatelessWidget {
+  const _BookBar({
+    required this.chapterStarts,
+    required this.total,
+    required this.position,
+    required this.current,
+    required this.fill,
+    required this.track,
+    required this.currentTrack,
+  });
+  final List<Duration> chapterStarts;
+  final Duration total;
+  final Duration position;
+  final int current;
+  final Color fill, track, currentTrack;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(size: const Size.fromHeight(5), painter: _BookBarPainter(this)),
+  );
+}
+
+class _BookBarPainter extends CustomPainter {
+  _BookBarPainter(this.bar);
+  final _BookBar bar;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final totalMs = bar.total.inMilliseconds;
+    if (totalMs <= 0) return;
+    final n = bar.chapterStarts.length;
+    // Gaps between chapters only while each chapter still gets some width.
+    final gap = size.width / n >= 8 ? 2.0 : 0.0;
+    final played = bar.position.inMilliseconds / totalMs * size.width;
+    final r = Radius.circular(size.height / 2);
+    final paint = Paint();
+    for (var i = 0; i < n; i++) {
+      final a = bar.chapterStarts[i].inMilliseconds / totalMs * size.width;
+      final b = (i + 1 < n ? bar.chapterStarts[i + 1].inMilliseconds / totalMs : 1.0) * size.width;
+      final left = a + (i == 0 ? 0 : gap / 2), right = b - (i == n - 1 ? 0 : gap / 2);
+      if (right <= left) continue;
+      final seg = RRect.fromLTRBR(left, 0, right, size.height, r);
+      paint.color = i == bar.current ? bar.currentTrack : bar.track;
+      canvas.drawRRect(seg, paint);
+      if (played > left) {
+        canvas.save();
+        canvas.clipRRect(seg);
+        paint.color = bar.fill;
+        canvas.drawRect(Rect.fromLTRB(left, 0, played.clamp(left, right), size.height), paint);
+        canvas.restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BookBarPainter old) =>
+      old.bar.position != bar.position ||
+      old.bar.current != bar.current ||
+      old.bar.total != bar.total ||
+      old.bar.fill != bar.fill ||
+      old.bar.track != bar.track ||
+      !listEquals(old.bar.chapterStarts, bar.chapterStarts);
+}
