@@ -28,6 +28,9 @@ class Settings {
   ThemeChoice themeMode = ThemeChoice.system;
   int accent = 0xFFF2994A;
   bool trueBlack = false;
+
+  /// Material You takes its colours from the wallpaper (Android 12+).
+  bool wallpaperColors = true;
   LibraryLayout layout = LibraryLayout.grid;
 
   // Library
@@ -49,6 +52,7 @@ class Settings {
         'themeMode': themeMode.name,
         'accent': accent,
         'trueBlack': trueBlack,
+        'wallpaperColors': wallpaperColors,
         'layout': layout.name,
         'roots': roots,
         'rescanOnStart': rescanOnStart,
@@ -88,6 +92,7 @@ class Settings {
     s.themeMode = named(ThemeChoice.values, 'themeMode') ?? s.themeMode;
     s.accent = get<int>('accent') ?? s.accent;
     s.trueBlack = get<bool>('trueBlack') ?? s.trueBlack;
+    s.wallpaperColors = get<bool>('wallpaperColors') ?? s.wallpaperColors;
     s.layout = named(LibraryLayout.values, 'layout') ?? s.layout;
     s.roots = (get<List>('roots') ?? const []).whereType<String>().toList();
     s.rescanOnStart = get<bool>('rescanOnStart') ?? s.rescanOnStart;
