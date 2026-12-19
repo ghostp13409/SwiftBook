@@ -48,6 +48,8 @@ SwiftBook asks for "All files access" so it can read your audiobook folders dire
 
 `tool/make_test_library.py OUT_DIR` makes a small library of silent test audiobooks in several layouts.
 
+To check smoothness on a phone, build with `flutter build apk --release --dart-define=FRAME_STATS=true` and watch `adb logcat -s flutter`: every two seconds with movement it prints a `FRAMESTATS` line with the time between frames (8.3 ms at 120 Hz) and how many frames went over that budget. Judge smoothness on release builds only; debug builds are always slower.
+
 ## Licence
 
 GPL-3.0. See [LICENSE](LICENSE). Free forever, no ads, no tracking, no paid features.

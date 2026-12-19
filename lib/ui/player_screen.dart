@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -68,25 +67,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
         return Stack(
           fit: StackFit.expand,
           children: [
-            // Soft, blurred cover behind everything.
-            RepaintBoundary(
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 40, sigmaY: 40, tileMode: TileMode.decal),
-                child: Opacity(
-                  opacity: theme.brightness == Brightness.dark ? 0.55 : 0.45,
-                  child: CoverImage(book: book, showTitle: false, radius: 0, decodeWidth: 64),
-                ),
-              ),
-            ),
+            // Soft cover colours behind everything: a ~20 px decode stretched to full
+            // screen looks blurred but costs nothing per frame (a live blur missed
+            // the 8.3 ms budget at 120 Hz).
+            CoverImage(book: book, showTitle: false, radius: 0, decodeWidth: 20, filterQuality: FilterQuality.high),
+            // The wash on top also fades the cover (cheaper than an opacity layer).
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    scheme.surface.withValues(alpha: 0.35),
-                    scheme.surface.withValues(alpha: 0.75),
-                    scheme.surface.withValues(alpha: 0.95),
+                    for (final a in const [0.35, 0.75, 0.95])
+                      scheme.surface.withValues(
+                        alpha: 1 - (1 - a) * (theme.brightness == Brightness.dark ? 0.55 : 0.45),
+                      ),
                   ],
                   stops: const [0, 0.5, 1],
                 ),

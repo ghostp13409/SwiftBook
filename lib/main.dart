@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app/app_model.dart';
 import 'app/audio_handler.dart';
 import 'app/covers.dart';
+import 'app/frame_stats.dart';
 import 'app/just_audio_engine.dart';
 import 'app/shake_to_extend.dart';
 import 'app/widget_sync.dart';
@@ -55,6 +56,7 @@ Future<void> main() async {
   });
 
   WidgetSync(model).start();
+  FrameStats().start();
   ShakeToExtend(model).start();
 
   runApp(SwiftBookApp(model: model));

@@ -23,7 +23,15 @@ class AppScope extends InheritedWidget {
 
 /// A book's cover, or a coloured placeholder with its title.
 class CoverImage extends StatefulWidget {
-  const CoverImage({super.key, required this.book, this.radius, this.showTitle = true, this.size, this.decodeWidth});
+  const CoverImage({
+    super.key,
+    required this.book,
+    this.radius,
+    this.showTitle = true,
+    this.size,
+    this.decodeWidth,
+    this.filterQuality = FilterQuality.medium,
+  });
 
   final Book book;
   final double? radius;
@@ -32,6 +40,9 @@ class CoverImage extends StatefulWidget {
 
   /// Pixel width to decode at, for covers drawn blurred or very small.
   final int? decodeWidth;
+
+  /// How the image is scaled; high makes a tiny decode look like a soft blur.
+  final FilterQuality filterQuality;
 
   @override
   State<CoverImage> createState() => _CoverImageState();
@@ -87,6 +98,7 @@ class _CoverImageState extends State<CoverImage> {
             widget.decodeWidth ??
             (widget.size == null ? 600 : (widget.size! * MediaQuery.devicePixelRatioOf(context)).round()),
         gaplessPlayback: true,
+        filterQuality: widget.filterQuality,
         errorBuilder: (_, _, _) => _placeholder(),
       );
     } else {

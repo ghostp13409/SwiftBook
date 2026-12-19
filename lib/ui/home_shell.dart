@@ -84,30 +84,35 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver, Sing
       },
       child: Stack(
         children: [
-          Scaffold(
-            extendBody: true,
-            body: IndexedStack(
-              index: _tab,
-              children: [
-                LibraryScreen(onOpenPlayer: _expand),
-                const SettingsScreen(),
-              ],
-            ),
-            bottomNavigationBar: ListenableBuilder(
-              listenable: m.controller,
-              builder: (context, _) => _Dock(
-                tab: _tab,
-                onTab: (i) {
-                  if (i == 0 && _tab != 0) m.reload();
-                  setState(() => _tab = i);
-                },
-                mini: m.controller.book == null
-                    ? null
-                    : GestureDetector(
-                        onVerticalDragUpdate: _drag,
-                        onVerticalDragEnd: _settle,
-                        child: _MiniPlayer(onTap: _expand),
-                      ),
+          // Hidden (not drawn) while the full player covers it.
+          ValueListenableBuilder<double>(
+            valueListenable: _panel,
+            builder: (context, v, child) => Offstage(offstage: v == 1, child: child),
+            child: Scaffold(
+              extendBody: true,
+              body: IndexedStack(
+                index: _tab,
+                children: [
+                  LibraryScreen(onOpenPlayer: _expand),
+                  const SettingsScreen(),
+                ],
+              ),
+              bottomNavigationBar: ListenableBuilder(
+                listenable: m.controller,
+                builder: (context, _) => _Dock(
+                  tab: _tab,
+                  onTab: (i) {
+                    if (i == 0 && _tab != 0) m.reload();
+                    setState(() => _tab = i);
+                  },
+                  mini: m.controller.book == null
+                      ? null
+                      : GestureDetector(
+                          onVerticalDragUpdate: _drag,
+                          onVerticalDragEnd: _settle,
+                          child: _MiniPlayer(onTap: _expand),
+                        ),
+                ),
               ),
             ),
           ),
@@ -144,7 +149,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver, Sing
               onVerticalDragEnd: _settle,
               child: Scaffold(
                 backgroundColor: scheme.surface,
-                body: _open ? PlayerScreen(onCollapse: _collapse) : const SizedBox.shrink(),
+                // Kept built while hidden, so opening it has nothing to build.
+                body: PlayerScreen(onCollapse: _collapse),
               ),
             ),
           ),
@@ -178,7 +184,8 @@ class Frosted extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: r,
-        child: BackdropFilter(
+        // Grouped: the dock's panels share one blur pass per frame.
+        child: BackdropFilter.grouped(
           filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -203,39 +210,41 @@ class _Dock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, bottom + 10),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (mini != null) ...[mini!, const SizedBox(height: 10)],
-          Frosted(
-            radius: 30,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _NavItem(
-                    icon: Icons.auto_stories_outlined,
-                    selectedIcon: Icons.auto_stories_rounded,
-                    label: 'Library',
-                    selected: tab == 0,
-                    onTap: () => onTab(0),
-                  ),
-                  const SizedBox(width: 4),
-                  _NavItem(
-                    icon: Icons.tune_rounded,
-                    selectedIcon: Icons.tune_rounded,
-                    label: 'Settings',
-                    selected: tab == 1,
-                    onTap: () => onTab(1),
-                  ),
-                ],
+    return BackdropGroup(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(12, 0, 12, bottom + 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (mini != null) ...[mini!, const SizedBox(height: 10)],
+            Frosted(
+              radius: 30,
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _NavItem(
+                      icon: Icons.auto_stories_outlined,
+                      selectedIcon: Icons.auto_stories_rounded,
+                      label: 'Library',
+                      selected: tab == 0,
+                      onTap: () => onTab(0),
+                    ),
+                    const SizedBox(width: 4),
+                    _NavItem(
+                      icon: Icons.tune_rounded,
+                      selectedIcon: Icons.tune_rounded,
+                      label: 'Settings',
+                      selected: tab == 1,
+                      onTap: () => onTab(1),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
