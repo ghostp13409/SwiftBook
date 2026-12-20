@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The release build removes resources nothing points to in code. audio_service
+  looks these up by name at runtime (the notification icon and the media
+  buttons), so without this list they vanish, every media-session update
+  throws, the media notification and foreground service never start, and
+  Android freezes the app (stopping playback) once it is in the background.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_swiftbook,@drawable/audio_service_*" />
