@@ -4,7 +4,7 @@ A free, open-source audiobook player for your own local files. Android first.
 
 Point it at a folder and SwiftBook finds your books on its own: single files, folders of chapter files, folders inside folders. It reads titles, authors, covers and chapters from the files, and it never loses your place, even in a 20-hour book.
 
-> Status: early development. No release yet; build it from source (below).
+> Status: early development. Download the latest APK from [GitHub Releases](https://github.com/ghostp13409/SwiftBook/releases), or build it from source (below).
 
 ## Features
 
@@ -43,6 +43,8 @@ Needs Flutter (stable) and the Android SDK.
 flutter test
 flutter build apk --release
 ```
+
+Signed release builds read the private signing key from `android/key.properties` (not tracked by git). See [RELEASING.md](RELEASING.md) for how signing and releases work.
 
 SwiftBook asks for "All files access" so it can read your audiobook folders directly. It never changes your audiobooks and never uploads anything.
 
